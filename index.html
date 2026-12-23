@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="mandato-versao" content="202612232233">
 <title>Mandato FC</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Você preside um clube brasileiro: caixa, elenco, estrutura e eleição.">
@@ -315,6 +316,9 @@ dialog::backdrop{background:#0a0f14b8}
 /* as três carreiras */
 .cp-links{display:flex;flex-wrap:wrap;gap:0 22px}.capa button.cp-out:not(.go){padding:8px 16px 8px 14px;text-align:left}.cp-out b{font-size:19px}.cp-out small{color:#c3ced7}
 .vg-l{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}.vg-l li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.vg-l b,.vg-l small{display:block}.vg-l b{overflow-wrap:anywhere}
+
+/* aviso de versão nova, só no site */
+#vn{position:fixed;right:20px;bottom:20px;z-index:19;display:grid;gap:10px;width:min(380px,calc(100vw - 24px));background:var(--sup);color:var(--ink);border:1px solid var(--ink);border-radius:var(--r);padding:14px 16px;box-shadow:var(--som)}#vn p{margin:0;line-height:1.4}#vn .linha{gap:8px}#vn button{min-height:44px;flex:1}@media(max-width:760px){#vn{right:12px;left:12px;width:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
 
 </style>
 <style>
@@ -1090,6 +1094,9 @@ dialog .tr-sala{border:0;border-radius:0}
 .fo-el{display:grid;gap:6px;font-size:15px;line-height:1.4}
 .fo-ct{display:grid;gap:18px 32px}.fo-ct .avulsos .linha{align-items:baseline}.fo-ct .cresce small{display:block;font-size:13px;color:var(--mut)}.fo-dt{flex:0 0 52px;color:var(--mut)}
 @media(min-width:760px){.fo-ct{grid-template-columns:1fr 1fr}.fo-ct>:only-child{grid-column:1/-1}}
+
+/* ficha do jogador dentro da proposta */
+.of-nt{flex:none}.el-nt.of-nt .f{width:32px;height:26px;font-size:17px;border-radius:3px;box-shadow:none}.of-fi{display:flex;align-items:center;justify-content:space-between;gap:12px}.of-fi p{flex:1;margin:0}.of-fi button{flex:none!important;min-height:44px}.gs-ped>.of-fi{display:flex;gap:12px}
 
 </style>
 <style>
@@ -8819,6 +8826,7 @@ function toqueDuplo(e, b) { const a=toque, k=b.dataset.a; if (a&&e.isTrusted&&(p
 // ---------- telas ----------
 const bt=(a,t,x)=>`<button data-a="${a}" ${x||''}>${t}</button>`;
 // peças comuns: nota de força colorida por faixa e número grande com rótulo
+const potV=p=>p.a>28?p.f:p.t;
 const nota=f=>`<span class="f n${f>=80?5:f>=74?4:f>=66?3:f>=58?2:1}">${f}</span>`;
 const kpi=(rot,v,sub,cl)=>`<div class="kpi ${cl||''}"><span>${rot}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
 const barra=(v,r)=>`<div class="barra"><i class="${r?'r':''}" style="width:${clamp(v,0,100)}%"></i></div>`;
@@ -8964,7 +8972,7 @@ function ofItem(it, i) {
     li,`<p class="peq mut">Vale só neste mês, e sem resposta conta como recusa. ${it.ped?'O clube já melhorou o valor e não sobe mais.':'Se você pedir mais, o clube pode subir perto de 13% ou desistir.'}</p><div class="linha">${bt('ofVai',(em?'Emprestar por ':'Vender por ')+fm(it.v),`class="go" data-i="${i}"`)}${it.ped?'':bt('ofPede','Pedir mais',`data-i="${i}"`)}${bt('ofNao','Recusar',`data-i="${i}"`)}${bt('foClu','Ver o clube',`data-v="${it.cf}"`)}</div>`);
 }
 // molde: título, dois números grandes, linhas de fato e botões
-const ofCarta=(it,p,t,sub,nums,li,pe)=>`<article class="carta ms-of of-it"><div class="linha of-top"><div class="cresce"><h3>${t}</h3><p class="peq mut">${sub}</p></div>${p?nota(p.f):''}</div>${nums?`<div class="of-num">${nums.map(([a,v,s])=>`<div><span>${a}</span><b>${fm(arr2(v))}</b><small>${s}</small></div>`).join('')}</div>`:''}${li?`<dl class="of-li">${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`:''}${pe}</article>`;
+const ofCarta=(it,p,t,sub,nums,li,pe)=>`<article class="carta ms-of of-it"><div class="linha of-top"><div class="cresce"><h3>${t}</h3><p class="peq mut">${sub}</p></div>${p?ofNota(p):''}</div>${ofFicha(p)}${nums?`<div class="of-num">${nums.map(([a,v,s])=>`<div><span>${a}</span><b>${fm(arr2(v))}</b><small>${s}</small></div>`).join('')}</div>`:''}${li?`<dl class="of-li">${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`:''}${pe}</article>`;
 const ofPais=k=>{ const n=paisF(k); return (/^(Portugal|Marrocos)$/.test(n)?'de ':/^(Estados|Emirados)/.test(n)?'dos ':/a$|do Sul$/.test(n)?'da ':'do ')+n; };
 const ofDif=(v,p,compra)=>{ const d=Math.round((v/valor(p)-1)*100); return d?`<span class="${d<0===!!compra?'bom':'ruim'}">${Math.abs(d)}% ${d<0?'abaixo':'acima'}</span> do valor de mercado`:'Igual ao valor de mercado'; };
 // quando o dinheiro entra, já com os descontos
@@ -9000,7 +9008,7 @@ function ofOpcao(it, i, p) {
 // jogador que quer sair e não treina: quatro respostas, com o custo de cada uma
 function ofForca(it, i, p) {
   const n=p.fz?p.fz.n:1, v=arr2((p.fz||it).v*.85), ab=abreF(it.cf), c=contaF({tp:'av',v},p), s=aumentoF(p,it), ao=esc(artF('ao',it.cf)), op=(k,t,x,cl,b,y)=>`<button data-a="ofFz" data-i="${i}" data-v="${k}"><span>${t}<em>${x}</em></span><small class="${cl}"><b>${b}</b>${y}</small></button>`;
-  return `<article class="carta of-it"><div class="linha of-top"><div class="cresce"><h3>${esc(p.n)} quer ir para ${esc(artF('o',it.cf))}</h3><p class="peq mut">Clube ${ofPais(it.cf)}. ${EL_POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${nota(p.f)}</div>
+  return `<article class="carta of-it"><div class="linha of-top"><div class="cresce"><h3>${esc(p.n)} quer ir para ${esc(artF('o',it.cf))}</h3><p class="peq mut">Clube ${ofPais(it.cf)}. ${EL_POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${ofNota(p)}</div>${ofFicha(p)}
   <p>${n>1?`É o ${n}º mês do impasse, e ele segue sem treinar com o grupo.`:'Ele pediu para sair depois da proposta recusada e avisou que não treina com o grupo até haver uma decisão.'} Sem resposta, ele não joga neste mês e o vestiário piora.</p>
   <div class="ops">${op(0,'Aplicar multa disciplinar','Metade das vezes ele volta a treinar. Se não voltar, fica fora do mês.','entra','+'+fm(arr2(p.s*.4)),'Desconto no salário dele')}${op(1,'Afastar por dois meses','Encerra o impasse. Ele treina separado e não joga.','sai','-'+fm(arr2(valor(p)*.12)),'no valor de mercado dele')}${ab?op(2,`Vender ${ao} por ${elR(v)}`,'15% a menos do que a proposta recusada.','entra','+'+fm(c.hoje),'hoje, já com os descontos'):op(2,`Prometer vender por ${elR(v)}`,`A janela de lá está fechada. Se vier proposta desse valor até ${mesF(proxJan())}, você precisa aceitar.`,'','Sem custo agora','Ele volta a treinar')}${op(3,'Dar aumento para ele ficar',`O salário vai de ${elR(p.s)} para ${elR(s)}. Ele pode não aceitar.`,'sai','+'+fm(s-p.s),'por mês na folha')}</div></article>`;
 }
@@ -9086,10 +9094,18 @@ function hsMemoria() {
   const l=[...g.values()].sort((a,b)=>b[b.length-1].t-a[a.length-1].t), ab=new Set(h.ab.map(c=>c.h));
   return `<section class="pilha"><h2>Suas decisões</h2>${l.length?`<div class="hs-mem">${l.map(s=>`<article><h3>${EV[s[0].id].t}</h3><p class="peq mut">${[AREA_H[EV[s[0].id].ar||AREA_EV[s[0].id]]||(EV[s[0].id].op?'Oposição':EV[s[0].id].ped?'Pedido da equipe':'Clube'),s[0].c!==G.me&&G.clubs[s[0].c]?esc(G.clubs[s[0].c].n):'',ab.has(s[0].h)?'Em aberto':''].filter(Boolean).join(', ')}</p><ol>${s.map(x=>`<li><span>${mesAno(x.t)}</span><div><b>${hsRot(x.id,x.n)}</b><p>${esc(x.r||EV[x.id].o[x.n][x.m?4:1])}</p></div></li>`).join('')}</ol></article>`).join('')}</div>`:'<p class="mut">As decisões que você tomar na mesa ficam guardadas aqui, com o que cada uma causou.</p>'}</section>`;
 }
+// força de hoje, potencial e o que esperar dele: as mesmas idades de evoluir, em motor.js
+const ofNota=p=>`<div class="el-nt of-nt">${nota(p.f)}<small>pot. ${potV(p)}</small></div>`;
+function ofEvolui(p) {
+  const x=idadeFis(p); if (x>=31) return 'Já passou do auge: a força tende a cair com a idade.';
+  if (p.a<=28&&p.t>p.f) return `Força ${p.f} hoje, pode chegar a <b>${p.t}</b>. ${p.a<=23?'Nesta idade, evolui mais rápido.':'Depois dos 28 anos, para de evoluir.'}`;
+  return x<29?'Já chegou ao potencial dele.':'Está no auge. '+(x<30?'A força deve se manter por uns dois anos.':'A força deve começar a cair em breve.');
+}
+const ofFicha=p=>p&&eu().pl.includes(p)?`<div class="of-fi"><p class="peq">${ofEvolui(p)}</p>${bt('jog','Ver a ficha',`class="mini" data-v="${p.i}" aria-label="Ver a ficha de ${esc(p.n)}"`)}</div>`:'';
 function cartaItem(it, i) {
   const topo=t=>`<p class="ms-faixa">${iconeNav('alerta',20)}${t}</p>`;
   if (it.k==='ola') return G.dono?`<article class="carta"><h3>O clube é seu</h3><p>Não há eleição nem conselho. Com o caixa no vermelho ninguém demite você, mas a Justiça vende jogadores e o clube perde pontos.</p></article>`:`<article class="carta"><h3>A presidência é sua</h3><p>O conselho espera: <b>${msMin(metaTxt())}</b>. Na campanha, você prometeu <b>${msPromete()}</b>. As duas coisas contam na eleição de dezembro de ${G.mand+2}.</p>${msPassos()}<p>Quatro meses seguidos com o caixa no vermelho encerram seu mandato.</p></article>`;
-  if (it.k==='ev') { const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid)||jogador0; const cu=e.cu?e.cu(p,it):[]; return `<article class="carta urg">${topo('Precisa da sua decisão')}<h2>${e.t}</h2>${hsDe(it)}<p>${esc(quemCobra(e.x(p,it)))}</p><div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}"><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div></article>`; }
+  if (it.k==='ev') { const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid)||jogador0; const cu=e.cu?e.cu(p,it):[]; return `<article class="carta urg">${topo('Precisa da sua decisão')}<h2>${e.t}</h2>${hsDe(it)}<p>${esc(quemCobra(e.x(p,it)))}</p>${it.pid?ofFicha(p):''}<div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}"><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div></article>`; }
   if (it.k==='orc') return orcVale()?gsCarta():''; if (it.k==='ped') return gsPedido(it,i);
   if (it.k==='reu') return `<article class="carta"><h3>Reunião de diretoria</h3><p>O relatório do trimestre está pronto, com a situação de cada área do clube.</p>${bt('gsReu','Ver o relatório','class="gs-ini"')}</article>`;
   if (it.k==='vd') return cartaVida(it,i);
@@ -9097,7 +9113,7 @@ function cartaItem(it, i) {
   if (it.k==='pat') { const m=12-G.mes; return `<article class="carta urg">${topo('Escolha antes de jogar')}<h2>Patrocínio de ${G.ano}</h2><p>Três marcas querem o patrocínio máster, na frente da camisa. O contrato vale até dezembro. Os outros espaços já estão vendidos: veja em Finanças, Comercial.</p><div class="ops ms-pat">${it.ops.map((o,n)=>`<button data-a="pat" data-i="${i}" data-v="${n}"><span>${o.n}<em>${o.x}</em></span><small class="entra"><b>${fm(o.m)}/mês</b>${o.w?'<i>+'+fm(cmVit(o))+' por vitória na liga</i>':''}${o.l?'<i>+'+fm(o.l)+' agora</i>':''}Garantido no ano: <span class="junto">${fm(o.m*m+(o.l||0))}</span></small></button>`).join('')}</div></article>`; }
   const p=eu().pl.find(p=>p.i===it.pid); if (!p) return ''; if (it.tp) return mdCarta(it,i,p);
   const d=Math.round((it.v/valor(p)-1)*100);
-  return `<article class="carta ms-of"><div class="linha">${brasao(G.clubs[it.c],44)}<div class="cresce"><h3>${esc(G.clubs[it.c].n)} quer ${esc(p.n)}</h3><p class="peq mut">${POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${nota(p.f)}</div><div class="ms-preco"><div><span>Oferta</span><b>${fm(it.v)}</b></div><div><span>Valor de mercado</span><b>${fm(valor(p))}</b></div><div><span>Diferença</span><b class="${d<0?'ruim':'bom'}">${d>0?'+':''}${d}%</b></div></div><p class="peq">${ofTime(p)}</p><p class="peq">A oferta vale só neste mês. ${it.ped?'Eles já subiram o valor: com outro pedido, desistem.':'Se você pedir mais, eles podem subir 15% ou desistir.'}</p><div class="linha">${bt('vender','Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${bt('mais','Pedir mais',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div></article>`;
+  return `<article class="carta ms-of"><div class="linha">${brasao(G.clubs[it.c],44)}<div class="cresce"><h3>${esc(G.clubs[it.c].n)} quer ${esc(p.n)}</h3><p class="peq mut">${POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${ofNota(p)}</div>${ofFicha(p)}<div class="ms-preco"><div><span>Oferta</span><b>${fm(it.v)}</b></div><div><span>Valor de mercado</span><b>${fm(valor(p))}</b></div><div><span>Diferença</span><b class="${d<0?'ruim':'bom'}">${d>0?'+':''}${d}%</b></div></div><p class="peq">${ofTime(p)}</p><p class="peq">A oferta vale só neste mês. ${it.ped?'Eles já subiram o valor: com outro pedido, desistem.':'Se você pedir mais, eles podem subir 15% ou desistir.'}</p><div class="linha">${bt('vender','Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${bt('mais','Pedir mais',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div></article>`;
 }
 // força média dos onze titulares
 const forcaTime=i=>{ const x=time(i).xi, f=x.reduce((s,p)=>s+p.f,0)/Math.max(1,x.length); _rt={}; return Math.round(f); };
@@ -9128,7 +9144,7 @@ function msItens() {
 // duas propostas ou mais viram uma lista para comparar; cada linha abre a carta inteira
 function msOfertas(l) {
   const linha=(it,p)=>{ const em=it.tp==='em', nome=it.k==='ofe'?nmF(it.cf):G.clubs[it.c].n; return `<b>${esc(nome)} quer ${esc(p.n)}${em?' emprestado':''}</b><small>${it.tp==='gr'?`Sem taxa: ${elR(p.s)} por mês saem da folha`:em?`${it.v?'Taxa de '+elR(it.v):`Pagam ${Math.round(it.sp*100)}% do salário`}, compra por ${elR(it.op)}`:`${elR(it.v)}, ${msMin(ofDif(it.v,p))}`}. ${elXI().includes(p)?'Titular':'Reserva'}, ${p.a} anos.</small>`; };
-  return `<div class="carta fo-ps" style="gap:0"><h3>${l.length} propostas por jogadores</h3><p class="peq mut" style="margin:0 0 8px">Valem só neste mês. Sem resposta, contam como recusa.</p>${l.map(([it,,,h])=>{ const p=meuJog(it.pid), id='of'+it.pid+(it.cf===undefined?'':'f'); return `<details data-dobra="${id}" ${ui.dobra&&ui.dobra[id]?'open':''}><summary><span class="cresce">${linha(it,p)}</span>${nota(p.f)}</summary>${h.replace('class="carta','style="padding:4px 0 16px" class="pilha')}</details>`; }).join('')}</div>`;
+  return `<div class="carta fo-ps" style="gap:0"><h3>${l.length} propostas por jogadores</h3><p class="peq mut" style="margin:0 0 8px">Valem só neste mês. Sem resposta, contam como recusa.</p>${l.map(([it,,,h])=>{ const p=meuJog(it.pid), id='of'+it.pid+(it.cf===undefined?'':'f'); return `<details data-dobra="${id}" ${ui.dobra&&ui.dobra[id]?'open':''}><summary><span class="cresce">${linha(it,p)}</span>${ofNota(p)}</summary>${h.replace('class="carta','style="padding:4px 0 16px" class="pilha')}</details>`; }).join('')}</div>`;
 }
 // os outros jogos do mês em duas linhas, por mando
 function msJogos(l, onde) {
@@ -9214,7 +9230,7 @@ function elAvisos(p) {
 }
 function elItem(p, xi) {
   const m=elMoral(p.m), fim=p.c-T()<=6&&!p.emp&&!p.vai, av=elAvisos(p)+foForaJogo(p);
-  return `<li><button class="el-i ${av?'av':''}" data-a="jog" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${p.t}</span><span class="i-nm ${xi.includes(p)?'tit':''}">${xi.includes(p)?esc(p.n).replace(/\S+$/,'<span class="nq">$&'+elIco('camisa',17)+'</span>')+'<i class="so">Titular</i>':esc(p.n)}${foSelo(p)}</span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span><span class="i-g">${p.g}<i>${p.g===1?' gol':' gols'}</i></span></span><span class="i-e"><span class="i-m ${m[2]}"><i>Moral </i>${Math.round(p.m)}${elIco(m[1])}</span>${av?`<span class="i-av">${av}</span>`:''}</span><span class="i-v">${fm(valor(p))}</span><span class="i-s">${fm(p.s)}<i>/mês</i></span><span class="i-c ${fim?'ruim':''}">${fim?elIco('prazo'):''}<i>contrato </i>${prazo(p)}</span></button></li>`;
+  return `<li><button class="el-i ${av?'av':''}" data-a="jog" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${potV(p)}</span><span class="i-nm ${xi.includes(p)?'tit':''}">${xi.includes(p)?esc(p.n).replace(/\S+$/,'<span class="nq">$&'+elIco('camisa',17)+'</span>')+'<i class="so">Titular</i>':esc(p.n)}${foSelo(p)}</span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span><span class="i-g">${p.g}<i>${p.g===1?' gol':' gols'}</i></span></span><span class="i-e"><span class="i-m ${m[2]}"><i>Moral </i>${Math.round(p.m)}${elIco(m[1])}</span>${av?`<span class="i-av">${av}</span>`:''}</span><span class="i-v">${fm(valor(p))}</span><span class="i-s">${fm(p.s)}<i>/mês</i></span><span class="i-c ${fim?'ruim':''}">${fim?elIco('prazo'):''}<i>contrato </i>${prazo(p)}</span></button></li>`;
 }
 function elenco() {
   elFoco(); const xi=elXI(), c=eu(), n=c.pl.length, md=(l,k)=>l.reduce((s,p)=>s+p[k],0)/Math.max(1,l.length);
@@ -9248,7 +9264,7 @@ function mkAcha(f) {
 }
 function mkItem([p, c], m) {
   const cl=c<0?null:G.clubs[c], em=!!cl&&ui.mk.onde==='emp', av=(p.z>T()?elAviso('papo','Conversa só no mês que vem'):'')+(p.f-m>15?elAviso('nao','Quer clube maior'):'')+(p.x?elAviso('dor','Machucado','ruim'):'');
-  return `<li><button class="el-i mk ${av?'av':''}" data-a="neg" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${p.t}</span><span class="i-nm">${esc(p.n)}</span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span></span><span class="i-e"><span class="i-cl">${cl?brasao(cl,18)+esc(cl.n):p.ex?'Sem clube. '+esc(foEx(p)):'Sem clube'}</span>${av?`<span class="i-av">${av}</span>`:''}</span><span class="i-v ${cl&&!em?'':'bom'}">${cl&&!em?fm(valor(p)):'Sem taxa'}</span><span class="i-s">${fm(em?parteM(p,c):mkSal(p,c))}<i>/mês</i></span></button></li>`;
+  return `<li><button class="el-i mk ${av?'av':''}" data-a="neg" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${potV(p)}</span><span class="i-nm">${esc(p.n)}</span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span></span><span class="i-e"><span class="i-cl">${cl?brasao(cl,18)+esc(cl.n):p.ex?'Sem clube. '+esc(foEx(p)):'Sem clube'}</span>${av?`<span class="i-av">${av}</span>`:''}</span><span class="i-v ${cl&&!em?'':'bom'}">${cl&&!em?fm(valor(p)):'Sem taxa'}</span><span class="i-s">${fm(em?parteM(p,c):mkSal(p,c))}<i>/mês</i></span></button></li>`;
 }
 function mkLista() {
   const f=ui.mk, r=mkAcha(f), n=r.length, m=mediaMinha(), num=n.toLocaleString('pt-BR');
@@ -9303,7 +9319,7 @@ const foMarcas=p=>(p.dn>=0?elAviso('igual',esc(artF('Emprestado pelo',p.dn))):''
 const foPista=o=>{ const p=o.p, t=foTipos(o); return (t.includes('em')&&custoF(p,{tp:'co',px:1,taxa:foPede(o)*.95}).hoje>G.caixa&&taxaEmpr(p)<=G.caixa?elAviso('igual','Empréstimo por '+fm(taxaEmpr(p))):'')+(o.v>=20&&t.includes('pre')&&t[0]!=='pre'?elAviso('prazo','Contrato no fim'):''); };
 function foItem(o) {
   const p=o.p, [st,cl]=foSit(o), t=foTipos(o), gr=o.li||t[0]==='pre', av=o.li?'':foPista(o)+foMarcas(p);
-  return `<li><button class="el-i fo" data-a="${o.li?'neg':'foJog'}" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${p.t}</span><span class="i-nm">${esc(p.n)}<small class="fo-n2">${foNac(p)}</small></span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span><span class="fo-na">${foNac(p)}</span></span><span class="fo-cl">${o.li?esc(foEx(p)):foOnde(p.cf)}${o.li?'':`<small>${FO_PAPEL[p.ti]}</small>`}</span><span class="fo-st ${cl}">${st}</span><span class="i-v ${gr?'bom':''}">${gr?'Sem taxa':fm(foPede(o))}</span><span class="fo-sa"><span class="fo-la">${o.li?'':fm(p.s)+'<i>/mês lá</i>'}</span><span class="fo-aq">${o.v<20?'<i>. Não conversa agora</i>':`<i>${o.li?'Pede ':', pede '}</i>${fm(foSal(o))}<i> aqui</i>`}</span></span>${av?`<span class="i-av">${av}</span>`:''}</button></li>`;
+  return `<li><button class="el-i fo" data-a="${o.li?'neg':'foJog'}" data-v="${p.i}"><span class="i-n">${nota(p.f)}</span><span class="i-pot"><i>pot. </i>${potV(p)}</span><span class="i-nm">${esc(p.n)}<small class="fo-n2">${foNac(p)}</small></span><span class="i-d"><span class="i-pos">${POS[p.p]}</span><span class="i-id">${p.a}<i> anos</i></span><span class="fo-na">${foNac(p)}</span></span><span class="fo-cl">${o.li?esc(foEx(p)):foOnde(p.cf)}${o.li?'':`<small>${FO_PAPEL[p.ti]}</small>`}</span><span class="fo-st ${cl}">${st}</span><span class="i-v ${gr?'bom':''}">${gr?'Sem taxa':fm(foPede(o))}</span><span class="fo-sa"><span class="fo-la">${o.li?'':fm(p.s)+'<i>/mês lá</i>'}</span><span class="fo-aq">${o.v<20?'<i>. Não conversa agora</i>':`<i>${o.li?'Pede ':', pede '}</i>${fm(foSal(o))}<i> aqui</i>`}</span></span>${av?`<span class="i-av">${av}</span>`:''}</button></li>`;
 }
 const foNum=n=>n.toLocaleString('pt-BR');
 const foPe=(n,k)=>n>k?bt('foMaisL',`Mostrar mais ${Math.min(30,n-k)}`)+`<p class="peq mut">${foNum(k)} de ${foNum(n)} na tela.</p>`:'';
@@ -9360,7 +9376,7 @@ function foResumo(p, tp, v) {
 function dFora(id, msg) {
   const p=acharF(id); if (!p) { avisar('Esse jogador já saiu da lista.'); return fechar(); } const ab=abertura(p), v=ab.v, [st,cl]=FAIXA_AB(v,p), t=tiposF(p,v), at=elAtr(p), es=ehEstr(p), q=pedeF(p), j=mkJanela(), w=salPedidoF(p,v); elAbre(id);
   const rz=ab.r.map(([n,x])=>[n.replace(/^o clube /,'o seu clube '),x]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])), lado=(tt,l,k)=>l.length?`<div><h4>${tt}</h4><ul role="list">${l.map(([n,x])=>`<li class="${Math.abs(x)>=20?'mt':''}">${elIco(k,14)}<span>${esc(n[0].toUpperCase()+n.slice(1))}</span></li>`).join('')}</ul></div>`:'';
-  abrir(`${foCab(esc(p.n),`${EL_POS[p.p]}, ${p.a}&nbsp;anos${foNac(p)?', '+foNac(p):''}`,`<button class="fo-ir" data-a="foClu" data-v="${p.cf}">${foOnde(p.cf)}</button>`+foMarcas(p),nota(p.f),'pot. '+p.t)}<div class="dl el-fc">${msg?`<p class="el-msg" role="status">${esc(msg)}</p>`:''}
+  abrir(`${foCab(esc(p.n),`${EL_POS[p.p]}, ${p.a}&nbsp;anos${foNac(p)?', '+foNac(p):''}`,`<button class="fo-ir" data-a="foClu" data-v="${p.cf}">${foOnde(p.cf)}</button>`+foMarcas(p),nota(p.f),'pot. '+potV(p))}<div class="dl el-fc">${msg?`<p class="el-msg" role="status">${esc(msg)}</p>`:''}
   <section class="fo-ab"><div class="linha entre"><h3 class="${cl}">${st}</h3><span class="peq mut">Vontade: ${v} de 100</span></div><div class="fo-reg" aria-hidden="true"><i class="${cl}" style="width:${v}%"></i><em style="left:20%"></em><em style="left:50%"></em></div>${rz.length?`<div class="fo-rz">${lado('A favor',rz.filter(x=>x[1]>0),'sobe')}${lado('Contra',rz.filter(x=>x[1]<0),'desce')}</div>`:''}
   ${v<20?`<p class="peq">${esc(p.n)} não conversa com o seu clube agora. ${eu().d?'Subir de divisão muda essa conta. ':''}${foPrazoTxt(p)}</p>`:''}</section>
   <div class="kpis el-k">${v<20?kpi('Vale',fm(valor(p)),foEu(valor(p))):t[0]==='pre'?kpi('Preço','Sem taxa','fim de contrato'):kpi('O clube pede',fm(q),foEu(q))}${kpi('Ganha lá',fm(p.s),'por mês')}${v<20?kpi('Nível do clube',CF[p.cf][2]+' de 5',FO_NV[CF[p.cf][2]]):kpi('Pede aqui',fm(w),'por mês')}${kpi('Contrato',p.c-T()<1?'No fim':prazo(p),'até '+elMesC(foFim(p)))}${kpi('Papel lá',['Titular','Alterna','Reserva'][p.ti],p.ti===1?'joga parte dos jogos':'')}${kpi('Estrangeiro',es?foVagaTxt():'Não conta',es?'vagas usadas por jogo':p.na==='BRA'?'é brasileiro':'sem nacionalidade informada',es&&foCheia()?'ruim':'')}</div>
@@ -9400,7 +9416,7 @@ function dNegF(id, r) {
   const nao=acaba?'':p.z>T()?'As conversas com ele estão encerradas até o mês que vem.':vetoContratar()||(eu().pl.length>=32?'O elenco já tem 32 jogadores. Venda ou libere alguém antes.':!ts.includes(o.tp)?j.ab?'Esse tipo de negócio não é possível com ele.':'A janela está fechada. '+j.t+'.':vo&&vo.fz?vo.t:'');
   const ctl=(k,t,sub,mi,mx)=>`<div class="of-l"><label for="fo-${k}">${t}${sub?`<small>${sub}</small>`:''}</label><output id="fo-${k}o" for="fo-${k}"></output><div>${bt('foMais','−',`data-k="${k}" data-v="-1" aria-label="Diminuir: ${t.toLowerCase()}"`)}<input type="range" id="fo-${k}" min="${mi}" max="${mx}" step="1">${bt('foMais','+',`data-k="${k}" data-v="1" aria-label="Aumentar: ${t.toLowerCase()}"`)}</div></div>`;
   const alvo=r&&!r.ok&&!acaba&&(r.q?[o.taxa,r.q,'taxa','Oferecer '+fm(r.q)]:r.w?[o.sal,r.w,'sal','Pagar '+fm(r.w)]:null), px1=o.tp==='co'?custoF(p,{...o,px:1}):null, pxm=custoF(p,{...o,tp:'co',px:1,taxa:1e6}), cl=esc(nmF(p.cf)); elAbre(id);
-  abrir(`${foCab(esc(p.n),`${EL_POS[p.p]}, ${p.a}&nbsp;anos${foNac(p)?', '+foNac(p):''}`,`<button class="fo-ir" data-a="foClu" data-v="${p.cf}">${foOnde(p.cf)}</button>`,nota(p.f),'pot. '+p.t)}<div class="dl el-fc">
+  abrir(`${foCab(esc(p.n),`${EL_POS[p.p]}, ${p.a}&nbsp;anos${foNac(p)?', '+foNac(p):''}`,`<button class="fo-ir" data-a="foClu" data-v="${p.cf}">${foOnde(p.cf)}</button>`,nota(p.f),'pot. '+potV(p))}<div class="dl el-fc">
   ${r?`<div class="of-r ${alvo&&alvo[0]>=alvo[1]*.75?'perto':''}" role="status" id="fo-r" tabindex="-1">${elIco(alvo&&alvo[0]>=alvo[1]*.75?'papo':'nao',22)}<div class="cresce"><h3>${esc(r.t)}</h3>${alvo?`${barra(alvo[0]/alvo[1]*100)}<p class="peq">Você ofereceu ${elR(alvo[0])}, e a pedida é ${elR(alvo[1])}. ${tenta>0?(tenta===1?'Resta 1 tentativa':`Restam ${tenta} tentativas`)+' antes de encerrarem a conversa.':''}</p>${bt('foUsa',alvo[3],`class="mini" data-k="${alvo[2]}" data-v="${alvo[1]}"`)}`:''}${r.cx?`<p class="peq">Faltam ${elR(r.cx)}. ${!o.px&&px1&&px1.hoje<=G.caixa?`Em parcelas, saem ${elR(px1.hoje)} hoje.`:'Venda alguém, reduza a oferta ou tente outro tipo de negócio.'}</p>${!o.px&&px1&&px1.hoje<=G.caixa?bt('foPx','Pagar em parcelas','class="mini" data-v="1"'):''}`:''}</div></div>`:''}
   ${acaba?'':`${nao?`<div class="el-msg ruim fo-nao"><p>${nao}</p>${vo&&vo.fz&&nao===vo.t?bt('gsAbre','Montar o orçamento','class="mini"'):''}</div>`:''}
   ${ts.length>1?`<div class="fo-tps" role="group" aria-label="Tipo de negócio">${ts.map(k=>`<button data-a="foTipo" data-v="${k}" aria-pressed="${o.tp===k}">${FO_TP[k]}</button>`).join('')}</div>`:`<h3>${FO_TP[o.tp]}</h3>`}
@@ -9825,7 +9841,7 @@ dlg.addEventListener('close',()=>{ if (aoFechar&&!dlg.open) fechar(); });
 // peças da ficha e da negociação
 const elAbre=id=>{ if (!dlg.open) { const e=document.activeElement; ui.volta=(e&&e.closest('.el-campo')?'.el-campo ':e&&e.closest('.el-fim')?'.el-fim ':'.el-l ')+`[data-v="${id}"]`; } };
 dlg.addEventListener('close',()=>{ const s=ui.volta; ui.volta=null; const e=s&&ui.tela==='jogo'&&$(s); if (e) e.focus({preventScroll:true}); });
-const elCab=(p,c,sub,extra)=>`<div class="el-cab">${elCamisa(c||{c1:'#7c8a97',c2:'#ffffff',e:0},92,!p.p)}<div class="cresce"><h2 id="dlgt">${esc(p.n)}</h2><p>${sub}</p>${extra?`<div class="el-avs">${extra}</div>`:''}</div><div class="el-nt">${nota(p.f)}<small>pot. ${p.t}</small></div>${bt('fechar',elIco('nao',18),'class="el-x" aria-label="Fechar"')}</div><div class="el-fx" style="background:linear-gradient(${c?c.c1:'#7c8a97'} 50%,${c?c.c2:'#fff'} 50%)"></div>`;
+const elCab=(p,c,sub,extra)=>`<div class="el-cab">${elCamisa(c||{c1:'#7c8a97',c2:'#ffffff',e:0},92,!p.p)}<div class="cresce"><h2 id="dlgt">${esc(p.n)}</h2><p>${sub}</p>${extra?`<div class="el-avs">${extra}</div>`:''}</div><div class="el-nt">${nota(p.f)}<small>pot. ${potV(p)}</small></div>${bt('fechar',elIco('nao',18),'class="el-x" aria-label="Fechar"')}</div><div class="el-fx" style="background:linear-gradient(${c?c.c1:'#7c8a97'} 50%,${c?c.c2:'#fff'} 50%)"></div>`;
 // aceita {nome:valor}, [[nome,valor]], [{n,v}] ou grupos desses formatos
 function elAtr(p) {
   if (typeof atributos!=='function') return ''; const l=[], le=(n,v)=>{ if (typeof v==='number') l.push([n,clamp(Math.round(v),1,20)]); else if (Array.isArray(v)) v.forEach(x=>Array.isArray(x)?le(x[0],x[1]):x&&le(x.n||x.nome,x.v!==undefined?x.v:x.valor)); else if (v&&typeof v==='object') Object.entries(v).forEach(([a,b])=>le(a,b)); }; le('',atributos(p));
@@ -10912,7 +10928,7 @@ const gsQuem=(w,tam)=>{ const q=quemE(w); return `<div class="gs-quem">${retrato
 const gsEfs=l=>l.length?`<p class="gs-efs">${l.map(([n,v,m])=>`<span class="${((n==='Dívida'||n==='Oposição')?-v:v)<0?'ruim':'bom'}">${n} ${v>0?'+':''}${m===1?fm(v):v}</span>`).join('')}</p>`:'';
 function gsPedido(it, i) {
   if (!pedValido(it)) return ''; const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid), cu=e.cu?e.cu(p,it):[], q=quemE(e.w);
-  return `<article class="carta gs-ped">${gsQuem(e.w)}<div><h3>${it.jid?esc(dfFicha(it).n)+', '+POS_1[dfFicha(it).p]+', força '+Math.round(dfFicha(it).f):e.t}</h3><p>${dnNb(quemCobra(e.x(p,it)))}</p></div>${it.jid?`<dl class="df-fa">${e.fa(it).map(([n,v,m])=>`<div><dt>${n}</dt><dd${m?' class="ruim"':''}>${esc(v)}</dd></div>`).join('')}</dl><p>${bt('neg','Ver a ficha',`class="mini" data-v="${it.jid}"`)}</p>`:''}<div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}" ${e.tr&&e.tr(it,n)?'disabled':''}><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div><p class="peq mut">${it.jid?'Sem a sua resposta neste mês, ninguém é contratado.':`Sem resposta neste mês, ${esc(q.n)} decide: ${e.o[e.sr][0].toLowerCase()}.`}</p></article>`;
+  return `<article class="carta gs-ped">${gsQuem(e.w)}<div><h3>${it.jid?esc(dfFicha(it).n)+', '+POS_1[dfFicha(it).p]+', força '+Math.round(dfFicha(it).f):e.t}</h3><p>${dnNb(quemCobra(e.x(p,it)))}</p></div>${it.pid?ofFicha(p):''}${it.jid?`<dl class="df-fa">${e.fa(it).map(([n,v,m])=>`<div><dt>${n}</dt><dd${m?' class="ruim"':''}>${esc(v)}</dd></div>`).join('')}</dl><p>${bt('neg','Ver a ficha',`class="mini" data-v="${it.jid}"`)}</p>`:''}<div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}" ${e.tr&&e.tr(it,n)?'disabled':''}><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div><p class="peq mut">${it.jid?'Sem a sua resposta neste mês, ninguém é contratado.':`Sem resposta neste mês, ${esc(q.n)} decide: ${e.o[e.sr][0].toLowerCase()}.`}</p></article>`;
 }
 // no Mercado: pedir um nome ao diretor de futebol e responder aos negócios que ele trouxe
 function dfBloco() {
@@ -11052,6 +11068,20 @@ document.addEventListener('drop',e=>{ if (ui.tela==='novo') { e.preventDefault()
 addEventListener('resize',()=>{ if (ui.tela==='jogo'&&ui.aba==='financas') grafico(); });
 // a capa tem um corte para celular e outro para tela larga
 let larga=innerWidth>=700; addEventListener('resize',()=>{ const l=innerWidth>=700; if (l!==larga) { larga=l; if (ui.tela==='capa') desenhar(); } });
+
+// ---------- versão nova no site ----------
+// o arquivo do site leva a data em que foi montado. O jogo lê só o começo do arquivo que está no ar e compara. Dentro do Claude não há essa marca, e a página troca sozinha
+const VERSAO=(document.querySelector('meta[name="mandato-versao"]')||{}).content||''; let vnHora=0, vnAdiada='';
+async function vnConfere() {
+  if (!VERSAO||document.hidden||Date.now()-vnHora<6e5||$('#vn')) return; vnHora=Date.now();
+  try {
+    const r=await fetch(location.pathname,{cache:'no-store'}), l=r.ok&&r.body&&r.body.getReader(); if (!l) return; const d=new TextDecoder(), re=/name="mandato-versao" content="(\d+)"/; let s='', m=null;
+    while (!(m=re.exec(s))&&s.length<2e4) { const x=await l.read(); if (x.done) break; s+=d.decode(x.value,{stream:true}); } l.cancel().catch(()=>{});
+    if (m&&m[1]>VERSAO&&m[1]!==vnAdiada&&!semDisco&&!$('#vn')) { const e=document.createElement('div'); e.id='vn'; e.dataset.q=m[1]; e.setAttribute('role','status'); e.innerHTML=`<p><b>Saiu uma versão nova do jogo.</b> Sua carreira continua de onde está.</p><div class="linha">${bt('vnVai','Atualizar agora','class="go"')}${bt('vnDepois','Depois')}</div>`; document.body.append(e); }
+  } catch(e) {}
+}
+Object.assign(A,{vnVai(){ gravar(); location.reload(); return 1; }, vnDepois(){ const e=$('#vn'); vnAdiada=e.dataset.q; e.remove(); return 1; }});
+if (VERSAO) { setTimeout(vnConfere,4000); setInterval(vnConfere,6e5); document.addEventListener('visibilitychange',vnConfere); }
 
 // ---------- início ----------
 function iniciar(d) {
