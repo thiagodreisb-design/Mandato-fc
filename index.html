@@ -312,6 +312,9 @@ dialog::backdrop{background:#0a0f14b8}
 /* levar ou trazer uma carreira */
 .capa button.cp-lev:not(.go){margin-top:12px;background:none;border-color:transparent;padding-inline:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8696a4}.capa button.cp-lev:not(.go):hover{border-color:transparent;text-decoration-color:currentColor}
 .lv section{gap:10px}.lv section+section{border-top:1px solid var(--line);padding-top:14px}.lv .linha{flex-wrap:wrap}.lv label.btn{justify-content:center;text-align:center}.lv textarea{width:100%;min-height:84px;margin-top:6px;font:14px/1.4 ui-monospace,monospace;resize:vertical;padding:10px;border:1px solid var(--bor);border-radius:6px;background:var(--bg);color:inherit}
+/* as três carreiras */
+.cp-links{display:flex;flex-wrap:wrap;gap:0 22px}.capa button.cp-out:not(.go){padding:8px 16px 8px 14px;text-align:left}.cp-out b{font-size:19px}.cp-out small{color:#c3ced7}
+.vg-l{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}.vg-l li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.vg-l b,.vg-l small{display:block}.vg-l b{overflow-wrap:anywhere}
 
 </style>
 <style>
@@ -8448,7 +8451,8 @@ const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const lum = h => { const n=parseInt(h.slice(1),16); return ((n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114); };
 const CP='mandato-fc-pacote'; let pacote=null; try { pacote=JSON.parse(localStorage.getItem(CP)); } catch(e) {}
-let ui = {tela:'capa',aba:'mesa',sel:6,plat:0,custom:{},div:0,ord:'p',mk:{pos:'',max:'cx',ord:'f',onde:'todos'},tab:null,q:'',fd:'',ver:0,cus:false,pac:false};
+const UI0 = () => ({tela:'capa',aba:'mesa',sel:6,plat:0,custom:{},div:0,ord:'p',mk:{pos:'',max:'cx',ord:'f',onde:'todos'},tab:null,q:'',fd:'',ver:0,cus:false,pac:false});
+let ui = UI0();
 let uid = 0, relogio = 0;
 
 // ---------- desenhos ----------
@@ -8495,19 +8499,21 @@ function cena(l) {
 
 // ---------- salvar ----------
 // q é a hora da gravação e só cresce: é por ela que esta aba se compara com as outras abas e com a conta
-const CH='mandato-fc-1', CCOP=CH+'-copia', CCON=CH+'-conta';
+// há três vagas. A aberta fica em CH, em texto, com a cópia do trimestre em CCOP e a hora da última versão da conta em CCON. As outras duas ficam comprimidas
+const CH1='mandato-fc-1', CVAGA=CH1+'-vaga', CLISTA=CH1+'-lista', TRES=[1,2,3], chaveV=v=>v>1?CH1+'-v'+v:CH1;
+let vaga=1, vez=0, CH, CCOP, CCON; const usaVaga=v=>{ vaga=v; CH=chaveV(v); CCOP=CH+'-copia'; CCON=CH+'-conta'; }; usaVaga(1);
 let nuvem=null, gravando=false, sujo=false, salvo=null, txt='', espera=0, marca=null, conflito=null, semDisco=false, copiado=-1;
 const noDisco=k=>{ try { return localStorage.getItem(k); } catch(e) { return null; } }, poeDisco=(k,v)=>{ try { localStorage.setItem(k,v); return true; } catch(e) { return false; } }, tiraDisco=k=>{ try { localStorage.removeItem(k); } catch(e) {} };
 const qDe=s=>s?s.slice(5,s.indexOf(',')):null, outraAba=()=>{ const q=qDe(noDisco(CH)); return q!==null&&q!==marca; };
 // junta os pedidos de um toque e escreve uma vez só, depois de a tela pintar. O toque seguinte e a saída da página escrevem na hora o que falta
 function guardar() { salvo={q:salvo?salvo.q:0,G:dnReal||G}; if (espera) return; espera=1; requestAnimationFrame(()=>setTimeout(gravar,0)); setTimeout(gravar,300); }
 function gravar() {
-  if (!espera||conflito) return; if (outraAba()) { conflito={onde:'aba'}; return dVersoes(); }
+  if (!espera||conflito) return; if (outraAba()) { conflito={onde:'aba'}; return void esticar(CH).then(dVersoes); }
   espera=0; const t=JSON.stringify(salvo.G); if (t===txt) return;
   txt=t; salvo.q=Math.max(Date.now(),salvo.q+1); const o='{"q":'+salvo.q+',"G":'+t+'}', q=salvo.q, m=salvo.G.ano*12+salvo.G.mes;
   // sem espaço, a cópia e o pacote de jogadores saem antes da carreira
   semDisco=!(poeDisco(CH,o)||(tiraDisco(CCOP),poeDisco(CH,o))||(tiraDisco(CP),poeDisco(CH,o)));
-  if (!semDisco) { marca=String(q); if (m%3===0&&copiado!==m) { copiado=m; setTimeout(()=>{ if (!poeDisco(CCOP,o)) tiraDisco(CCOP); },1200); } }
+  if (!semDisco) { marca=String(q); anota(vaga,q,salvo.G); if (m%3===0&&copiado!==m) { copiado=m; const k=CCOP, z=vez; setTimeout(()=>{ if (z===vez&&!poeDisco(k,o)) tiraDisco(k); },1200); } }
   sujo=true; enviar(1500); avisaRisco();
 }
 // sem o aparelho e sem a conta, a carreira só existe nesta aba: a pessoa precisa saber antes de fechar
@@ -8524,10 +8530,10 @@ const MAX_CONTA=255000, versaoComum=()=>+noDisco(CCON)||comum, emComum=q=>{ comu
 const noPrazo=(p,ms)=>{ let r; return Promise.race([p,new Promise((_,n)=>{ r=setTimeout(()=>n({code:'prazo'}),ms); })]).finally(()=>clearTimeout(r)); };
 function enviar(ms) { if (!relEnvio) relEnvio=setTimeout(()=>{ relEnvio=0; subir(); },ms); }
 async function subir() {
-  if (!nuvem||gravando||conferindo||conflito||!sujo||!salvo) return; gravando=true; sujo=false; const q=salvo.q; let fixo=false;
-  try { const c=await apertar(txt||JSON.stringify(salvo.G)); if ((c.z||JSON.stringify(c.j)).length>MAX_CONTA) throw {code:'invalid_argument'}; enviado=q; await noPrazo(nuvem.set({q,...c}),150000); emComum(q); falhas=0; }
-  catch(e) { sujo=true; falhas++; fixo=/invalid_argument|quota_exceeded/.test(e&&e.code); if (falhas===(fixo?1:4)) avisar(semDisco?'A carreira não está sendo salva: nem este aparelho nem a sua conta aceitaram a gravação.':'A sua conta não recebeu a carreira. Ela está salva só neste aparelho.'); }
-  gravando=false; if (sujo&&!fixo) enviar(falhas?Math.min(120000,3000*2**falhas):3000);
+  if (!nuvem||gravando||conferindo||conflito||!sujo||!salvo) return; gravando=true; sujo=false; const q=salvo.q, z=vez, doc=nuvem, v=vaga, kc=CCON; let fixo=false;
+  try { const c=await apertar(txt||JSON.stringify(salvo.G)); if ((c.z||JSON.stringify(c.j)).length>MAX_CONTA) throw {code:'invalid_argument'}; if (z===vez) enviado=q; await noPrazo(doc.set({q,...c}),150000); poeDisco(kc,String(q)); limpaApagada(v,q); if (z!==vez) return; comum=q; falhas=0; }
+  catch(e) { if (z!==vez) return; sujo=true; falhas++; fixo=/invalid_argument|quota_exceeded/.test(e&&e.code); if (falhas===(fixo?1:4)) avisar(semDisco?'A carreira não está sendo salva: nem este aparelho nem a sua conta aceitaram a gravação.':'A sua conta não recebeu a carreira. Ela está salva só neste aparelho.'); }
+  if (z!==vez) return; gravando=false; if (sujo&&!fixo) enviar(falhas?Math.min(120000,3000*2**falhas):3000);
 }
 // jogo salvo que entra: confere, converte uma cópia para a economia nova e, se der errado, fica com o original
 const servePraJogar=g=>!!(g&&Array.isArray(g.clubs)&&g.clubs[g.me]);
@@ -8539,27 +8545,32 @@ function entrada(g) {
 // carreira de antes do orçamento e da diretoria: cria o que falta. Se algo der errado, ela abre como estava
 function completa(n) { const s=JSON.stringify(n); try { G=n; _rt={}; garanteEst(); garanteFora(); garanteMun(); garanteConselho(1); if (!n.eq&&!n.fim&&!n.fora) recadosMes(); garanteHist(); return n; } catch(e) { return JSON.parse(s); } }
 async function ligarNuvem() {
-  if (nuvem||ligando||semConta) return; const cl=window.claude; if (!cl||!cl.use) { semConta=true; return; } ligando=true;
+  if (nuvem||ligando||semConta) return; const cl=window.claude, z=vez; if (!cl||!cl.use) { semConta=true; return; } ligando=true;
   try {
-    const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]), id=db&&user&&await user.id(); if (!id) semConta=true;
-    else { const doc=db.doc('data/users/'+id+'/carreira'), s=await noPrazo(doc.get(),30000), d=s.exists&&s.data(); if (d&&d.z&&!window.DecompressionStream) semConta=true; else { if (d) await daConta(d); if (s.metadata&&s.metadata.fromCache) throw 0; if (!semConta) { nuvem=doc; conferiu=Date.now(); if (!d) sujo=!!salvo; } } }
-  } catch(e) { setTimeout(ligarNuvem,Math.min(120000,5000*2**buscas++)); }
-  ligando=false; if (ui.tela==='capa'&&!salvo) desenhar(); subir();
+    const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]), id=db&&user&&await user.id(); if (z!==vez) return; if (!id) semConta=true;
+    else { const doc=(docDe=v=>db.doc('data/users/'+id+'/carreira'+(v>1?v:'')))(vaga), s=await noPrazo(doc.get(),30000), d=s.exists&&s.data(); if (z!==vez) return; if (d&&d.z&&!window.DecompressionStream) semConta=true; else { if (d) await daConta(d); if (z!==vez) return; if (s.metadata&&s.metadata.fromCache) throw 0; if (!semConta) { nuvem=doc; conferiu=Date.now(); if (!d) sujo=!!salvo; } } }
+  } catch(e) { if (z!==vez) return; setTimeout(()=>{ if (z===vez) ligarNuvem(); },Math.min(120000,5000*2**buscas++)); }
+  ligando=false; if (ui.tela==='capa'&&!salvo) desenhar(); subir(); if (nuvem) verOutras();
 }
 // a conta respondeu com a carreira d. Se só um lado andou, vale ele; se os dois andaram, a pessoa escolhe
 async function daConta(d) {
-  const q=+d.q||0; if (q===enviado||salvo&&q===salvo.q) { emComum(q); return; }
+  const q=+d.q||0, z=vez, ap=lista()[vaga]; if (q===enviado||salvo&&q===salvo.q) { emComum(q); return; }
+  if (ap&&ap.x>=q) { emComum(q); if (salvo) sujo=true; else if (docDe) docDe(vaga).set({q:ap.x,x:1}).then(()=>limpaApagada(vaga,ap.x),()=>{}); return; }
+  // apagada em outro aparelho: some daqui também, a não ser que alguém tenha jogado ou esteja jogando nela
+  if (d.x) { const igual=salvo&&salvo.q===versaoComum(); emComum(q); if (!salvo) return; if (igual&&ui.tela!=='jogo') { esvazia(vaga); salvo=null; txt=''; espera=0; marca=null; sujo=false; const o=outrasVagas()[0]; if (ui.tela==='capa') { if (o) trocaVaga(o.v).then(desenhar); else desenhar(); } } else sujo=true; return; }
   if (salvo&&q===versaoComum()) { sujo=true; return; }
-  const G2=entrada(await soltar(d)); if (!servePraJogar(G2)) { if (!nuvem) semConta=true; return; } if (espera) gravar();
+  const G2=entrada(await soltar(d)); if (z!==vez) return; if (!servePraJogar(G2)) { if (!nuvem) semConta=true; return; } if (espera) gravar();
   const v=versaoComum(), n={q,G:G2,onde:'conta'};
   if (!salvo||v&&salvo.q===v) return pegar(n);
-  if (v||q>salvo.q&&ui.tela==='jogo') { conflito=n; dVersoes(); } else if (q>salvo.q) pegar(n); else sujo=true;
+  // sem versão em comum e com clubes diferentes, são duas carreiras: a mais nova não pode engolir a outra calada
+  const outra=!v&&G2.clubs[G2.me].n!==salvo.G.clubs[salvo.G.me].n;
+  if (v||outra||q>salvo.q&&ui.tela==='jogo') { conflito=n; dVersoes(); } else if (q>salvo.q) pegar(n); else sujo=true;
 }
 // passa a jogar a versão n, que veio da conta ou de outra aba
 function pegar(n) {
-  const nova=!salvo; salvo={q:n.q,G:n.G}; txt=''; espera=0; if (n.onde==='conta') { semDisco=!poeDisco(CH,'{"q":'+n.q+',"G":'+JSON.stringify(n.G)+'}'); emComum(n.q); sujo=false; } else sujo=n.q!==versaoComum(); marca=qDe(noDisco(CH)); ui.recup=0;
+  const nova=!salvo; salvo={q:n.q,G:n.G}; anota(vaga,n.q,n.G); txt=''; espera=0; if (n.onde==='conta') { semDisco=!poeDisco(CH,'{"q":'+n.q+',"G":'+JSON.stringify(n.G)+'}'); emComum(n.q); sujo=false; } else sujo=n.q!==versaoComum(); marca=qDe(noDisco(CH)); ui.recup=0;
   if (ui.tela==='jogo') { dnReal=null; aoFechar=null; clearInterval(relogio); if (dlg.open) dlg.close(); G=salvo.G; if (G.clubs.length>=76) PACOTE=pacote; _rt={}; ui.tab=null; ui.aba='mesa'; desenhar(); scrollTo(0,0); avisar('A carreira está em '+quandoV(n)+'.'); }
-  else if (ui.tela==='capa') desenhar(); else if (nova) { const c=n.G.clubs[n.G.me]; abrir(`<div class="dl"><h2 id="dlgt">Você já tem uma carreira</h2><p>${esc(c.n)}, ${quandoV(n)}, salva na sua conta. Ela será apagada quando você assumir outro clube.</p><div class="linha">${bt('svAbre',n.G.fim?'Abrir esta carreira':'Continuar com '+esc(c.n),'class="go"')}${bt('fechar','Começar outra')}</div></div>`); }
+  else if (ui.tela==='capa') desenhar(); else if (nova) { const c=n.G.clubs[n.G.me]; abrir(`<div class="dl"><h2 id="dlgt">Você já tem uma carreira</h2><p>${esc(c.n)}, ${quandoV(n)}, salva na sua conta. ${vagaLivre()?'Ela continua guardada se você assumir outro clube.':'Ela será apagada se você assumir outro clube.'}</p><div class="linha">${bt('svAbre',n.G.fim?'Abrir esta carreira':'Continuar com '+esc(c.n),'class="go"')}${bt('fechar','Começar outra')}</div></div>`); }
 }
 const quandoV=n=>MES[n.G.mes].toLowerCase()+' de '+n.G.ano;
 // a mesma carreira andou em dois lugares. Enquanto a pessoa não escolhe, nada é gravado por cima
@@ -8575,14 +8586,70 @@ const acoesSalvar={
 };
 // de volta à tela: outra aba ou outro aparelho pode ter jogado enquanto esta esperava
 async function conferir() {
-  if (outraAba()) { if (ui.tela==='jogo') { if (!conflito) conflito={onde:'aba'}; return dVersoes(); } const o=ui.tela==='capa'&&abreDisco(CH); if (o) pegar({...o,onde:'aba'}); }
+  const z=vez; if (outraAba()) { await esticar(CH); if (z!==vez) return; if (ui.tela==='jogo') { if (!conflito) conflito={onde:'aba'}; return dVersoes(); } const o=ui.tela==='capa'&&abreDisco(CH); if (o) pegar({...o,onde:'aba'}); }
   if (!nuvem) return ligarNuvem(); if (conferindo||gravando||conflito||Date.now()-conferiu<45000) return subir(); conferindo=true;
-  try { const s=await noPrazo(nuvem.get(),10000); if (s.exists&&!(s.metadata&&s.metadata.fromCache)) { conferiu=Date.now(); await daConta(s.data()); } } catch(e) {} conferindo=false; subir();
+  try { const s=await noPrazo(nuvem.get(),10000); if (z!==vez) return; if (s.exists&&!(s.metadata&&s.metadata.fromCache)) { conferiu=Date.now(); await daConta(s.data()); } } catch(e) {} if (z!==vez) return; conferindo=false; subir();
 }
 const saindo=()=>{ gravar(); if (sujo) subir(); };
 document.addEventListener('visibilitychange',()=>document.hidden?saindo():conferir()); addEventListener('pagehide',saindo); addEventListener('focus',conferir); addEventListener('online',()=>{ falhas=0; conferir(); });
 addEventListener('pageshow',e=>{ if (e.persisted) conferir(); }); addEventListener('storage',e=>{ if ((e.key===CH||e.key===null)&&!document.hidden) conferir(); });
 addEventListener('beforeunload',e=>{ if (salvo&&emRisco()) e.preventDefault(); });
+// ---------- as três vagas ----------
+// a lista guarda o que a capa mostra de cada carreira, para não abrir as três. x: hora em que ela foi apagada, até a conta saber
+let docDe=null;
+const lista=()=>{ try { return JSON.parse(noDisco(CLISTA))||{}; } catch(e) { return {}; } }, poeLista=l=>poeDisco(CLISTA,JSON.stringify(l));
+function anota(v, q, g) { const l=lista(), c=g.clubs[g.me], x=(l[v]||{}).x; l[v]={q,n:c.n,s:c.s,c1:c.c1,c2:c.c2,e:c.e,d:c.d,m:g.mes,a:g.ano}; if (g.fim) l[v].f=1; if (x) l[v].x=x; poeLista(l); }
+function limpaApagada(v, q) { const l=lista(); if (l[v]&&l[v].x&&l[v].x<=q) { delete l[v].x; if (!l[v].n) delete l[v]; poeLista(l); } }
+const temVaga=v=>v===vaga?!!salvo:noDisco(chaveV(v))!==null, outrasVagas=()=>{ const l=lista(); return TRES.filter(v=>v!==vaga&&temVaga(v)).map(v=>({v,...l[v]})).sort((a,b)=>(b.q||0)-(a.q||0)); };
+// a vaga em que uma carreira nova entra. Se o navegador não grava, só existe a que está aberta
+const vagaLivre=()=>!salvo?vaga:semDisco?0:TRES.find(v=>!temVaga(v))||0;
+function esvazia(v) { const k=chaveV(v); [k,k+'-copia',k+'-conta'].forEach(tiraDisco); const l=lista(); if (l[v]) { if (l[v].x) l[v]={x:l[v].x}; else delete l[v]; poeLista(l); } }
+const tamZ=s=>!!s&&/^\{"q":\d+,"z":"/.test(s);
+async function leVaga(v) { const k=chaveV(v), s=noDisco(k); if (!tamZ(s)) return abreDisco(k)||abreDisco(k+'-copia'); try { const o=JSON.parse(s), g=await soltar(o); return servePraJogar(g)?{q:+o.q||0,G:entrada(g)}:null; } catch(e) { return null; } }
+// devolve ao formato de texto uma carreira que outra aba guardou comprimida
+async function esticar(k) { const s=noDisco(k); if (!tamZ(s)) return; try { const o=JSON.parse(s), t=JSON.stringify(await soltar(o)); if (noDisco(k)===s) poeDisco(k,'{"q":'+o.q+',"G":'+t+'}'); } catch(e) {} }
+// guarda comprimida uma vaga que não está aberta e só troca o texto depois de conferir que ela volta igual
+async function encolher(v) {
+  const k=chaveV(v), s=noDisco(k), i=s?s.indexOf(',"G":'):-1; if (i<0||tamZ(s)||!window.CompressionStream||!window.DecompressionStream) return;
+  try { const g=s.slice(i+5,-1), z=(await apertar(g)).z; if (!z||JSON.stringify(await soltar({z}))!==g||v===vaga||noDisco(k)!==s) return; if (poeDisco(k,'{"q":'+qDe(s)+',"z":"'+z+'"}')) tiraDisco(k+'-copia'); } catch(e) {}
+}
+// passa a usar a vaga v, com a carreira n ou vazia. vez muda para que uma resposta atrasada da conta não caia na carreira errada
+function mudaPara(v, n) {
+  const a=vaga; clearTimeout(relEnvio); clearInterval(relogio); vez++; usaVaga(v); poeDisco(CVAGA,String(v)); salvo=n||null; txt=''; espera=0; marca=qDe(noDisco(CH)); copiado=-1; conflito=nuvem=dnReal=null; gravando=sujo=ligando=conferindo=semConta=false; falhas=enviado=relEnvio=comum=conferiu=buscas=0;
+  const {tela,sel,plat,custom,pes,pesOk,q,fd,ritmo,vel}=ui; ui=Object.assign(UI0(),{tela,sel,plat,custom,pes,pesOk,q,fd,ritmo,vel,fo:{on:0,...foZero()}}); _rt={}; if (n) { G=n.G; anota(v,n.q,n.G); } if (a!==v) setTimeout(()=>{ if (vaga!==a) encolher(a); },1500); ligarNuvem();
+}
+const largaVaga=()=>{ gravar(); if (conflito) return false; if (sujo) subir(); return true; };
+let abrindo=0;
+async function trocaVaga(v) { if (v===vaga) return !!salvo; if (abrindo||!largaVaga()) return false; abrindo=1; try { const n=await leVaga(v); if (!n) { avisar('Esta carreira não abriu. Ela continua guardada; tente de novo mais tarde.'); return false; } mudaPara(v,n); return true; } finally { abrindo=0; } }
+// as vagas que não estão abertas: traz da conta o que outro aparelho jogou, se nada andou aqui. Se andou nos dois, a escolha aparece ao abrir
+async function verOutras() {
+  const z=vez, de=docDe; let mudou=false; if (!de) return;
+  for (const v of TRES) if (v!==vaga) try {
+    const s=await noPrazo(de(v).get(),30000); if (z!==vez) return; const d=s.exists&&s.data(), k=chaveV(v), q=d?+d.q||0:0, ql=+qDe(noDisco(k))||0, com=+noDisco(k+'-conta')||0, ap=(lista()[v]||{}).x||0;
+    if (ap&&!ql) { if (d&&!d.x&&ap>=q) await noPrazo(de(v).set({q:ap,x:1}),30000); limpaApagada(v,ap); continue; }
+    if (!d||s.metadata&&s.metadata.fromCache||q===ql||ql&&ql!==com||ap>=q&&ap) continue;
+    if (d.x) { if (ql) { esvazia(v); mudou=true; } continue; }
+    const g=await soltar(d); if (z!==vez) return; if (!servePraJogar(g)||(+qDe(noDisco(k))||0)!==ql) continue;
+    if (poeDisco(k,'{"q":'+q+(d.z?',"z":"'+d.z+'"}':',"G":'+JSON.stringify(g)+'}'))) { tiraDisco(k+'-copia'); poeDisco(k+'-conta',String(q)); anota(v,q,g); mudou=true; }
+  } catch(e) {}
+  if (mudou&&ui.tela==='capa'&&!dlg.open) desenhar();
+}
+const quandoL=x=>x.n?x.f?'Você saiu do clube':`${MES[x.m]} de ${x.a}, ${DIV[x.d]}`:'Toque para abrir';
+const linhaVaga=x=>`<li>${x.n?brasao(x,40):''}<div class="cresce"><b>${esc(x.n||'Carreira guardada')}</b><small>${quandoL(x)}</small></div>${bt('vgApaga','Apagar',`data-v="${x.v}" aria-label="Apagar a carreira ${esc(x.n||'guardada')}"`)}</li>`;
+const todasVagas=()=>(salvo?[{v:vaga,...resumoAberta()}]:[]).concat(outrasVagas()), resumoAberta=()=>{ const g=salvo.G, c=g.clubs[g.me]; return {n:c.n,s:c.s,c1:c.c1,c2:c.c2,e:c.e,d:c.d,m:g.mes,a:g.ano,f:g.fim?1:0}; };
+function dVagas(cheia) { ui.vgNova=cheia?1:0; abrir(`<div class="dl"><h2 id="dlgt">${cheia?'As três vagas estão ocupadas':'Apagar uma carreira'}</h2><p>${cheia?'Apague uma carreira para começar outra.':'A carreira apagada não volta. As outras ficam como estão.'}</p><ul class="vg-l">${todasVagas().map(linhaVaga).join('')}</ul><div class="linha">${bt('fechar','Cancelar')}</div></div>`); }
+// a hora da apagada tem de ser maior que a da versão que está na conta, para valer nos outros aparelhos
+function apagaVaga(v) {
+  const l=lista(), q=Math.max(Date.now(),(v===vaga&&salvo?salvo.q:+qDe(noDisco(chaveV(v)))||0)+1), de=docDe; if (v===vaga) { espera=0; conflito=null; }
+  l[v]={x:q}; poeLista(l); esvazia(v); if (v===vaga) { const o=outrasVagas()[0]; mudaPara(v,null); if (o) trocaVaga(o.v).then(desenhar); }
+  if (de) noPrazo(de(v).set({q,x:1}),30000).then(()=>limpaApagada(v,q),()=>{});
+}
+const acoesVagas={
+ vgAbre(d){ trocaVaga(+d.v).then(ok=>{ if (!ok) return; A.continuar(); desenhar(); scrollTo(0,0); }); return 1; },
+ vgLista(){ dVagas(); return 1; },
+ vgApaga(d){ const v=+d.v, x=todasVagas().find(x=>x.v===v); if (!x) return 1; const nv=ui.vgNova; conf(`Apagar ${esc(x.n||'esta carreira')}?`,`${x.n&&!x.f?`Esta carreira está em ${MES[x.m].toLowerCase()} de ${x.a}, na ${DIV[x.d]}. `:''}Ela some deste aparelho${window.claude&&window.claude.use?' e da sua conta':''} e não volta.`,'',bt('vgApaga2','Apagar a carreira',`class="go" data-v="${v}"`)); ui.vgNova=nv; return 1; },
+ vgApaga2(d){ const nv=ui.vgNova; apagaVaga(+d.v); ui.vgNova=0; if (nv) { A.novo2(); return 1; } aoFechar=null; dlg.close(); desenhar(); avisar('Carreira apagada.'); return 1; }
+};
 // erro no meio de uma ação não deixa a carreira pela metade: ela volta ao último ponto gravado. O erro segue para o registro do navegador
 function falhou(x) {
   setTimeout(()=>{ throw x; }); clearInterval(relogio); let volta=false;
@@ -8620,8 +8687,8 @@ function desenhar() {
 }
 const capaEstado=()=>{ const t=ui.recup===1?`A última gravação deste aparelho não abriu. Esta é a cópia de ${quandoV(salvo)}.`:ui.recup===2&&!salvo?'A carreira gravada neste aparelho não abriu.':''; return (t?`<p class="cp-ult" role="status">${t}</p>`:'')+(!salvo&&!semConta&&!nuvem&&window.claude&&window.claude.use?`<p class="cp-ult" role="status">${buscas?'A sua conta não respondeu. Se você já tem uma carreira nela, espere a conexão voltar.':'Procurando uma carreira salva na sua conta.'}</p>`:''); };
 function capa() {
-  const s=salvo&&salvo.G, c=s&&s.clubs[s.me];
-  return `<section class="capa">${cena(c&&!s.fim?[c]:CLUBES.filter(t=>t[8]<3).map(t=>({s:t[1],c1:t[3],c2:t[4],e:t[5]})))}<div class="wrap"><h1>Mandato <span>FC</span></h1><p>Você preside um clube brasileiro. Cuide do caixa, do elenco e da estrutura, e responda por isso na próxima eleição.</p>${c?`<div class="cp-acoes">${bt('continuar',`${brasao(c,54)}<span><b>${s.fim?'Decidir o próximo passo':`Continuar com ${esc(c.n)}`}</b><small>${s.fim?`Você saiu do ${esc(c.n)}`:`${MES[s.mes]} de ${s.ano}, ${DIV[c.d]}`}</small></span>`,'class="go cp-cont"')}${bt(s.fim?'dn-encerra':'novo','Nova carreira')}</div>`:`<div class="cp-acoes">${bt('novo','Começar carreira','class="go cp-gr"')}</div>`}${bt('lev',c?'Levar ou trazer uma carreira':'Trazer uma carreira salva','class="cp-lev"')}${capaEstado()}</div></section>`;
+  const s=salvo&&salvo.G, c=s&&s.clubs[s.me], ov=outrasVagas().map(x=>bt('vgAbre',`${x.n?brasao(x,38):''}<span><b>${esc(x.n||'Carreira guardada')}</b><small>${quandoL(x)}</small></span>`,`class="cp-cont cp-out" data-v="${x.v}"`)).join('');
+  return `<section class="capa">${cena(c&&!s.fim?[c]:CLUBES.filter(t=>t[8]<3).map(t=>({s:t[1],c1:t[3],c2:t[4],e:t[5]})))}<div class="wrap"><h1>Mandato <span>FC</span></h1><p>Você preside um clube brasileiro. Cuide do caixa, do elenco e da estrutura, e responda por isso na próxima eleição.</p>${c?`<div class="cp-acoes">${bt('continuar',`${brasao(c,54)}<span><b>${s.fim?'Decidir o próximo passo':`Continuar com ${esc(c.n)}`}</b><small>${s.fim?`Você saiu do ${esc(c.n)}`:`${MES[s.mes]} de ${s.ano}, ${DIV[c.d]}`}</small></span>`,'class="go cp-cont"')}${ov}${bt('novo','Nova carreira')}</div>`:`<div class="cp-acoes">${bt('novo','Começar carreira','class="go cp-gr"')}${ov}</div>`}<div class="cp-links">${bt('lev',c?'Levar ou trazer uma carreira':'Trazer uma carreira salva','class="cp-lev"')}${c||ov?bt('vgLista','Apagar uma carreira','class="cp-lev"'):''}</div>${capaEstado()}</div></section>`;
 }
 const baseSel=()=>{ const c=CLUBES[ui.sel]; return Object.assign({n:c[0],s:c[1],cid:c[2],c1:c[3],c2:c[4],e:c[5],q:c[6],fa:c[7]*1000,d:c[8]},ui.custom); };
 const semAcento=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -8678,15 +8745,15 @@ const nomeArq=()=>{ const g=salvo.G; return 'mandato-fc-'+semAcento(g.clubs[g.me
 async function desembrulhar(t) { t=String(t).trim(); if (!t.startsWith(SELO)) throw 0; const k=t[SELO.length], d=t.slice(SELO.length+1), o=await soltar(k==='z'?{z:d.replace(/\s+/g,'')}:{j:d}), g=entrada(JSON.parse(JSON.stringify(o).replace(/[<>]|\\"/g,''))); if (!servePraJogar(g)||!(g.ano>=2027)||!Array.isArray(g.clubs[g.me].pl)) throw 0; return g; }
 function dLevar() {
   const s=salvo&&salvo.G;
-  abrir(`<div class="dl lv"><h2 id="dlgt">Levar ou trazer uma carreira</h2>${s?`<section class="pilha"><h3>Levar a daqui</h3><p class="peq">${esc(s.clubs[s.me].n)}, ${quandoV(salvo)}. É uma cópia: a carreira continua aqui também.</p><div class="linha">${bt('lvArq','Salvar em arquivo','class="go"')}${bt('lvCop','Copiar como texto')}</div></section>`:''}<section class="pilha"><h3>Trazer uma carreira</h3><p class="peq">Escolha o arquivo ou cole o texto que você salvou no outro endereço.</p><label class="btn" for="arqc">Escolher o arquivo</label><input type="file" id="arqc" class="oculto" accept=".txt,text/plain"><label>Ou cole o texto<textarea id="lv-t" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label><div class="linha">${bt('lvCola','Abrir o texto colado')}${bt('fechar','Fechar')}</div></section></div>`);
+  abrir(`<div class="dl lv"><h2 id="dlgt">Levar ou trazer uma carreira</h2>${s?`<section class="pilha"><h3>Levar a daqui</h3><p class="peq">${esc(s.clubs[s.me].n)}, ${quandoV(salvo)}. É uma cópia: a carreira continua aqui também.${outrasVagas().length?' Para levar outra, abra ela primeiro.':''}</p><div class="linha">${bt('lvArq','Salvar em arquivo','class="go"')}${bt('lvCop','Copiar como texto')}</div></section>`:''}<section class="pilha"><h3>Trazer uma carreira</h3><p class="peq">Escolha o arquivo ou cole o texto que você salvou no outro endereço.</p><label class="btn" for="arqc">Escolher o arquivo</label><input type="file" id="arqc" class="oculto" accept=".txt,text/plain"><label>Ou cole o texto<textarea id="lv-t" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label><div class="linha">${bt('lvCola','Abrir o texto colado')}${bt('fechar','Fechar')}</div></section></div>`);
 }
 async function trazer(t) {
   let g; try { g=await desembrulhar(t); } catch(e) { return avisar('Não é uma carreira do Mandato FC, ou o texto veio incompleto.'); }
   trazida=g; const s=salvo&&salvo.G, c=g.clubs[g.me], q=quandoV({G:g});
-  if (!s) return abreTrazida(); conf('Abrir '+esc(c.n)+', '+q+'?',`A carreira que está aqui, ${esc(s.clubs[s.me].n)}, ${quandoV(salvo)}, será <b>substituída</b>.`,'',bt('lvAbre','Substituir e abrir','class="go"'));
+  if (!s||vagaLivre()) return abreTrazida(); conf('Abrir '+esc(c.n)+', '+q+'?',`A carreira que está aqui, ${esc(s.clubs[s.me].n)}, ${quandoV(salvo)}, será <b>substituída</b>.`,'',bt('lvAbre','Substituir e abrir','class="go"'));
 }
 function abreTrazida() {
-  const g=trazida; trazida=null; if (!g) return; aoFechar=null; if (dlg.open) dlg.close(); dnReal=null; conflito=null; marca=qDe(noDisco(CH)); G=g; if (G.clubs.length>=76) PACOTE=pacote; _rt={}; ui.tela='jogo'; ui.tab=null; ui.aba='mesa'; desenhar(); scrollTo(0,0); guardar(); avisar('Carreira aberta: '+G.clubs[G.me].n+', '+quandoV({G})+'.');
+  const g=trazida; trazida=null; if (!g) return; aoFechar=null; if (dlg.open) dlg.close(); const v=salvo&&vagaLivre(); if (v&&v!==vaga) { if (!largaVaga()) return; mudaPara(v,null); } dnReal=null; conflito=null; marca=qDe(noDisco(CH)); G=g; if (G.clubs.length>=76) PACOTE=pacote; _rt={}; ui.tela='jogo'; ui.tab=null; ui.aba='mesa'; desenhar(); scrollTo(0,0); guardar(); avisar('Carreira aberta: '+G.clubs[G.me].n+', '+quandoV({G})+'.');
 }
 const acoesLevar={
  lev(){ dLevar(); return 1; },
@@ -9589,7 +9656,7 @@ function fim() {
   ${ps.tit.length?`<section class="pilha"><h2>Troféus</h2><ul class="fm-tro">${ps.tit.map(t=>`<li>${iconeNav('historia',28)}<b>${t[0]}</b> ${t[1]}</li>`).join('')}</ul></section>`:''}
   ${dnTrajeto()}
   ${n?`<section class="pilha"><h2>Ano a ano</h2><table><thead><tr><th>Ano</th><th>Divisão</th><th class="d">Posição</th><th class="d">Vitórias</th><th class="d some">Caixa</th><th class="d some">Dívida</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.ano}</td><td>${DIV[h.d]}${h.mov>0?' <span class="bom">subiu</span>':h.mov<0?' <span class="ruim">caiu</span>':''}</td><td class="d">${h.pos}º</td><td class="d">${h.vit}</td><td class="d some">${fm(h.caixa)}</td><td class="d some">${fm(h.div)}</td></tr>`).join('')}</tbody></table></section>`:''}
-  <section class="dn-enc">${bt('dn-encerra','Encerrar e começar outra carreira')}</section></div>`;
+  <section class="dn-enc">${bt('dn-encerra','Começar outra carreira')}</section></div>`;
 }
 
 // ---------- diálogos ----------
@@ -10225,7 +10292,7 @@ const acoesDono={
  'dn-vende2'(){ const r=venderSAF(); guardar(); if (r&&!r.ok) { fechar(); avisar(r.t); return 1; } ui.dn=null; ui.tab=null; fechar(); scrollTo(0,0); return 1; },
  'dn-espera'(){ const t=esperarMes(); if (t) avisar(t); guardar(); desenhar(); const e=$('#agora'); if (e) { e.scrollIntoView(); e.querySelector('h2').focus({preventScroll:true}); } return 1; },
  'dn-estreia'(){ const t=irParaEstreia(); guardar(); if (t) { avisar(t); return 1; } ui.tab=null; ui.aba='mesa'; desenhar(); scrollTo(0,0); dnEstreia(); return 1; },
- 'dn-encerra'(){ conf('Começar outra carreira?','A carreira atual será apagada quando você assumir o novo clube.','',bt('novo2','Escolher clube','class="go"')); return 1; },
+ 'dn-encerra'(){ return A.novo(); },
  'dn-agora'(){ const e=$('#agora'); e.scrollIntoView(); e.querySelector('h2').focus({preventScroll:true}); return 1; },
  'dn-aceita'(d){ const c=G.clubs[+d.v]; conf(`Presidir ${dnO(c)}?`,`${(x=>x?`O clube tem ${x.caixa<0?'caixa negativo de':'caixa de'} <b>${fm(Math.abs(x.caixa))}</b> e ${x.div<1?'nenhuma dívida':`dívida de <b>${fm(x.div)}</b>`}. `:'')(convites().find(x=>x.i===+d.v))}A eleição é no fim da terceira temporada.`,'',bt('dn-aceita2','Aceitar o convite',`class="go" data-v="${d.v}"`)); return 1; },
  'dn-aceita2'(d){ const r=aceitarConvite(+d.v); if (r) { fechar(); avisar(r); return 1; } ui.dn=null; ui.tab=null; guardar(); desenhar(); const c=eu(); dnAnuncio(`Você preside ${dnO(c)}`,`O conselho espera: ${esc(metaTxt().toLowerCase())}.`,`Presidência, ${elMes(T())}`); return 1; },
@@ -10756,12 +10823,12 @@ const jurosVai=v=>{ const a=jurosDe(previsao()), b=jurosCom(v); return Math.abs(
 const feito=t=>{ guardar(); aoFechar=null; fechar(); if (t) avisar(t); return 1; };
 const A={
  capa(){ui.tela='capa';}, tirapac(){ pacote=null; try { localStorage.removeItem(CP); } catch(e) {} lerForm(); }, continuar(){ G=salvo.G; if (G.clubs.length>=76) PACOTE=pacote; ui.tela='jogo'; ui.aba='mesa'; },
- novo(){ if (salvo&&!salvo.G.fim) { conf('Começar outra carreira?','A carreira atual será apagada quando você assumir o novo clube.','',bt('novo2','Escolher clube','class="go"')); return 1; } A.novo2(); },
+ novo(){ if (salvo&&semDisco) { conf('Começar outra carreira?','Este navegador não guarda mais de uma carreira. A atual será apagada quando você assumir o novo clube.','',bt('novo2','Escolher clube','class="go"')); return 1; } if (!vagaLivre()) { dVagas(1); return 1; } A.novo2(); if (salvo) avisar('A carreira com '+salvo.G.clubs[salvo.G.me].n+' continua guardada.'); return 1; },
  novo2(){ semente=(Math.random()*1e9)|0; PREVIAS.clear(); ui.ver=0; ui.q=''; ui.fd=''; ui.cus=false; ui.tela='novo'; ui.pes=vdSorteia(); ui.pesOk=0; ui.custom={}; aoFechar=()=>{desenhar();scrollTo(0,0);}; fechar(); },
  sel(d){ ui.sel=+d.v; ui.custom={}; const y=scrollY; if (estreita()) { mostraFicha(y); return 1; } desenhar(); scrollTo(0,y); return 1; }, plat(d){ lerForm(); ui.plat=+d.v; },
  fdiv(d){ lerForm(); ui.fd=d.v; }, verficha(){ lerForm(); mostraFicha(scrollY); return 1; }, verlista(){ lerForm(); ui.ver=0; desenhar(); scrollTo(0,ui.ly||0); const b=$('.times [aria-pressed=true]'); if (b) b.focus({preventScroll:true}); return 1; },
  maisabas(){ abreMais($('#mais').hidden); return 1; },
- assumir(){ lerForm(); const c=ui.custom; if (!c.n.trim()) { avisar('Dê um nome ao clube.'); return 1; } c.n=c.n.trim(); c.s=(c.s.trim()||c.n.slice(0,3)).toUpperCase(); comSemente(semente+ui.sel,()=>novoJogo(ui.sel,ui.plat,c,pacote,vdForm())); PREVIAS.clear(); ui.tela='jogo'; ui.aba='mesa'; ui.tab=null; guardar(); scrollTo(0,0); },
+ assumir(){ lerForm(); const c=ui.custom; if (!c.n.trim()) { avisar('Dê um nome ao clube.'); return 1; } c.n=c.n.trim(); c.s=(c.s.trim()||c.n.slice(0,3)).toUpperCase(); if (salvo&&!semDisco) { const v=vagaLivre(); if (!v) { dVagas(1); return 1; } if (!largaVaga()) return 1; mudaPara(v,null); } comSemente(semente+ui.sel,()=>novoJogo(ui.sel,ui.plat,c,pacote,vdForm())); PREVIAS.clear(); ui.tela='jogo'; ui.aba='mesa'; ui.tab=null; guardar(); scrollTo(0,0); },
  aba(d){ ui.aba=d.v; if (d.v==='tabelas') ui.tab=d.t?+d.t:null; scrollTo(0,0); },
  avancar(){ if (pendente()) { ui.aba='mesa'; desenhar(); vaiDecisao(); return 1; } const v0=dnFoto(), es=trEstAno(), r=avancar(), hf=G.hist[G.hist.length-1]; if (es&&r.ano_fim&&hf&&hf.ano===r.ano) hf.es=es; guardar(); dnOlhar(v0,r); dPartidas(r); return 1; },
  dec(d){ const it=G.inbox[+d.i], ob=exige(it), r=decidir(it,+d.v); guardar(); desenhar(); abrir(`<div class="dl"><h2 id="dlgt">${EV[it.id].t}</h2><p style="font-size:18px">${esc(r.t)}</p><div class="efe">${r.ef.map(([n,v,m,s])=>m===3?`<span class="${s<0?'ruim':'bom'}">${n}: ${esc(v)}</span>`:`<span class="${(n==='Dívida'||n==='Oposição'?-v:v)<0?'ruim':'bom'}">${n} ${v>0?'+':''}${m===1?fm(v):v}</span>`).join('')}</div>${r.ab?'<p class="hs-segue">O assunto continua em aberto e pode voltar à sua mesa.</p>':''}${bt('fechar','Seguir','class="go"')}</div>`,ob?()=>{ desenhar(); vaiDecisao(); }:null); return 1; },
@@ -10788,7 +10855,7 @@ const A={
  fechar(){ fechar(); return 1; }, pular(){ ui.acaba(); return 1; }, prox(){ ui.prox(); return 1; }, todos(){ fechar(); return 1; }};
 Object.assign(A,acoesFora);
 Object.assign(A,acoesVida,acoesDono,acoesTro);
-Object.assign(A,acoesCom,acoesGes,acoesSalvar,acoesLevar);
+Object.assign(A,acoesCom,acoesGes,acoesSalvar,acoesLevar,acoesVagas);
 const MU=telaMundial({esc,bt,brasao,taca,dobra,ui,trContra}); // mundial.js
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if (!b||b.disabled||toqueDuplo(e,b)) return; const a=b.dataset.a; gravar(); if (conflito&&!dlg.open) return dVersoes(); if (ui.tela==='capa'&&outraAba()) conferir();
   try { if (A[a](b.dataset)) return; if (ui.tela==='jogo'&&!['aba','continuar'].includes(a)) guardar(); desenhar(); } catch(x) { falhou(x); } });
@@ -10816,12 +10883,15 @@ let larga=innerWidth>=700; addEventListener('resize',()=>{ const l=innerWidth>=7
 // ---------- início ----------
 function iniciar(d) {
   // o que não abre fica no lugar até a pessoa gravar outra coisa; a cópia do trimestre entra no lugar dele
-  marca=qDe(noDisco(CH)); salvo=abreDisco(CH); if (!salvo&&marca!==null) { salvo=abreDisco(CCOP); ui.recup=salvo?1:2; tiraDisco(CCON); }
+  const vs=TRES.filter(v=>noDisco(chaveV(v))!==null), q0=+(d&&d.v)||+noDisco(CVAGA)||1; usaVaga(vs.includes(q0)||!vs.length?TRES.includes(q0)?q0:1:vs[0]);
+  marca=qDe(noDisco(CH));
+  if (tamZ(noDisco(CH))) { const z=vez; leVaga(vaga).then(n=>{ if (z!==vez||salvo) return; if (n) mudaPara(vaga,n); else { ui.recup=2; ligarNuvem(); } desenhar(); }); return desenhar(); }
+  salvo=abreDisco(CH); if (!salvo&&marca!==null) { salvo=abreDisco(CCOP); ui.recup=salvo?1:2; tiraDisco(CCON); } if (salvo) anota(vaga,salvo.q,salvo.G);
   if (d&&servePraJogar(d.G)) { salvo={q:d.q,G:entrada(d.G)}; if (d.tela==='jogo') { G=salvo.G; if (G.clubs.length>=76) PACOTE=pacote; ui.tela='jogo'; ui.aba=d.aba||'mesa'; } }
   desenhar(); ligarNuvem();
 }
 const h=window.claude&&window.claude.hot;
-if (h&&h.snapshot) h.snapshot(()=>salvo?{G:salvo.G,q:salvo.q,tela:ui.tela,aba:ui.aba}:{});
+if (h&&h.snapshot) h.snapshot(()=>salvo?{G:salvo.G,q:salvo.q,tela:ui.tela,aba:ui.aba,v:vaga}:{});
 if (h&&h.ready) h.ready(iniciar); else iniciar(h&&h.data);
 }
 
