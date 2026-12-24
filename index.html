@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="mandato-versao" content="202612240921">
+<meta name="mandato-versao" content="202612241047">
 <title>Mandato FC</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Você preside um clube brasileiro: caixa, elenco, estrutura e eleição.">
@@ -3268,7 +3268,7 @@ const FASE = {64:'1ª fase',32:'2ª fase',16:'Oitavas',8:'Quartas',4:'Semifinal'
 const ANO0 = 2027, MEDIA = [72.5,63,54.5,73];
 // U: unidade de dinheiro de um clube médio da divisão (obras e dilemas); TV: cota mensal, que na Série A varia com a torcida (tvDe)
 const U = [1900,320,110,1900], TV = [12000,14900/12,1500/12,0], REF = [60,35,20,60];
-const JUROS = .005, JUROSN = .012; // juros ao mês: da dívida antiga, em boa parte parcelada, e do empréstimo tomado na gestão
+const RENDE = .004, JUROS = .005, JUROSN = .012; // juros ao mês: da dívida antiga, em boa parte parcelada, e do empréstimo tomado na gestão
 const R = () => Math.random();
 const ri = (a,b) => a + Math.floor(R()*(b-a+1));
 const pick = a => a[Math.floor(R()*a.length)];
@@ -3582,6 +3582,13 @@ const socios = () => comercial()*.11*animo(.6)*clamp(.35+.8*G.ingresso/REF[eu().
 // estrutura: um custo que segue o tamanho do clube aos poucos (o ganho do marketing fica fora) e sobe um pouco a cada nível de obra
 const fNiv = () => .865+.015*(G.niv.ct+G.niv.base+G.niv.mkt), tamanho = () => receita()/fMkt(G.niv.mkt);
 const manut = () => G.eco.adm*fNiv();
+// G.eco.t0: o tamanho do clube no começo (muda com a divisão). Até ele, a estrutura acompanha a receita; o que passa dele custa 30% menos,
+// porque ingresso, sócio e patrocínio a mais não pedem sede e funcionários na mesma proporção
+const GANHO_T = .7;
+function tamBase() {
+  const e=G.eco; if (e.t0===undefined) e.t0=(e.rec||receita())/fMkt([3,2,1][Math.min(2,(CLUBES[G.me]||[])[8]||0)]); return e.t0;
+}
+const tamE = () => { const t=tamanho(), b=tamBase(); return t<=b?t:b+(t-b)*GANHO_T; };
 // clube muito endividado paga por acordo com os credores: a parcela do mês para perto de 20% da receita
 // G.eco.hd: a dívida antiga. O que passa dela foi tomado agora e paga a taxa cheia. Em jogo salvo sem hd, tudo o que já existe conta como dívida antiga
 const tetoJuros = () => receita()*.2+(G.eco.hd===undefined?(G.eco.emp||0)*.01:0);
@@ -3595,12 +3602,13 @@ function fecharEstrutura() {
   G.eco.hd=G.div;
   const r=receita(), folga=clamp(.07-juros()/r*.5,-.02,.07);
   G.eco.adm=Math.max(.12*r,r*(1-folga)-folha()-G.tec.s*1.25-juros())/fNiv();
-  G.eco.pa=G.eco.adm/tamanho(); G.eco.ns=Math.round(nivelSal(eu())*100)/100; // ns: quanto o clube paga em relação ao mercado; quem paga abaixo não convence todo mundo a ganhar cada vez menos
+  G.eco.t0=tamanho(); G.eco.pa=G.eco.adm/G.eco.t0; G.eco.ns=Math.round(nivelSal(eu())*100)/100; // ns: quanto o clube paga em relação ao mercado; quem paga abaixo não convence todo mundo a ganhar cada vez menos
 }
 function previsao() {
   const px=proximos(), casa=px.filter(j=>j.h===G.me&&j.t!=='f').reduce((s,j)=>s+fPub(j)*(j.est?.8:1),0);
   const r={'Cota de TV':cotaTV(),'Sócios-torcedores':socios(),'Patrocínio':patroMes(),'Bilheteria':casa*publico()*G.ingresso*.8/1000,'Comercial e licenciamento':licencas()};
   const g={'Salários dos jogadores':folha(),'Comissão técnica':G.tec.s*1.25,'Estrutura e administração':manut(),[nomeJuros()]:juros()+(G.caixa<0?-G.caixa*.03:0),'Bicho':G.bicho*folha()*.07*Math.max(1,pesoJogos(px))};
+  if (G.caixa>0) r['Rendimento do caixa']=G.caixa*RENDE;
   const [ac,pc]=mensH(); if (ac) r['Acordos a receber']=ac; if (pc) g['Acordos e parcelas']=pc;
   const s=o=>Object.values(o).reduce((a,b)=>a+b,0);
   return {r,g,tr:s(r),tg:s(g),saldo:s(r)-s(g)};
@@ -3611,24 +3619,27 @@ const limite = () => Math.max(0, receita()*6-G.div, receita()*.7-(G.eco.emp||0))
 const passoEmprestimo = () => { const v=receita()*.5, p=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.max(1,v)))-1)); return Math.max(10,Math.round(v/p)*p); };
 function emprestimo(v) { if (v>limite()+1) return 'O banco não libera esse valor agora.'; const vt=vetoEmprestimo(v); if (vt) return vt; if (orcVale()) G.orc.ex.em+=v; G.eco.hd=Math.min(G.eco.hd===undefined?G.div:G.eco.hd,G.div); G.caixa+=v; G.div+=v; G.eco.emp=(G.eco.emp||0)+v; return ''; }
 function pagarDivida(v) { v=Math.min(v,G.div); if (v>G.caixa) return 'Não há caixa para isso.'; G.caixa-=v; G.div-=v; if (G.eco.hd>G.div) G.eco.hd=G.div; G.eco.emp=Math.max(0,(G.eco.emp||0)-v); return ''; }
-// caixa muito acima do razoável não fica parado: a cobrança vem todo mês e, em junho e dezembro, metade do excesso abate a dívida
-// G.teto: folga a mais de quem vem de um jogo salvo antigo, quando o limite era maior; some em vinte meses
-const tetoCaixa = () => receita()*([2.5,4.5,5.5][eu().d]+(G.teto===undefined?1:G.teto)*(eu().d?.5:1));
+// o dinheiro guardado é decisão de quem preside: ninguém mexe nele. Só há cobrança quando passa de um ano de receita e o time está abaixo da meta
+const tetoCaixa = () => receita()*12;
+// reserva que as metas do orçamento usam como referência
+const caixaRef = () => receita()*[2.5,4.5,5.5][eu().d];
 function cobrarInvestimento() {
-  const x=G.caixa/tetoCaixa(); if (x<=1) { G.eco.par=0; return; }
+  const x=G.caixa/tetoCaixa(); if (x<=1||G.mes<4||G.mes>10||minhaPos()<=metaPos()) { G.eco.par=0; return; }
   if (++G.eco.par<3) return;
-  const w=Math.min(2.5,.3+1.5*(x-1)); G.to-=w; G.co-=w*.6;
-  if (G.eco.par%3===0) noticia('O caixa tem '+fm(G.caixa)+' sem uso. A torcida e o conselho cobram '+['reforços',...(Object.keys(G.obras).length?[]:['obras']),...(G.div>=1?['o pagamento da dívida']:[])].join(', ').replace(/, ([^,]*)$/,' ou $1')+'.','ruim');
+  const w=Math.min(1.5,.3+.8*(x-1)); G.to-=w; G.co-=w*.5;
+  if (G.eco.par%3===0) noticia('O time está abaixo da meta, e o caixa tem '+fm(G.caixa)+'. A torcida e o conselho cobram reforços.','ruim');
 }
-function caixaParado() {
-  if (G.dono) return; // dono decide sozinho o que fazer com a sobra
-  const x=arr2(Math.max(0,G.caixa-tetoCaixa())*.5), v=Math.min(G.div,x); if (x<10) return;
-  if (v>=1) { pagarDivida(v); noticia('O conselho usou '+fm(v)+' do caixa parado para abater a dívida.'); }
-  if (x-v>=10) { G.caixa-=x-v; G.to=clamp(G.to+3,0,100); noticia('O conselho destinou '+fm(x-v)+' do caixa parado à sede, ao futebol feminino e aos esportes olímpicos.'); }
+// até a versão anterior, o conselho gastava parte do caixa sem pedir. Devolve o que ainda dá para ver nas contas, uma vez só
+function devolveCaixa() {
+  if (!G||!G.eco||G.eco.dv) return; G.eco.dv=1; if (G.dono||G.div>=1) return;
+  const mil=t=>{ const m=/destinou (?:<[^>]*>)?R\$\s*([\d.,]+)\s*(mil|mi|bi)?/.exec(t); return m?parseFloat(m[1].replace(/\./g,'').replace(',','.'))*({mil:1,mi:1000,bi:1e6}[m[2]]||.001):0; };
+  let v=(G.fin||[]).reduce((s,f)=>s+f.x.reduce((a,[n,x])=>a+(n==='Destino do caixa parado'&&x<0?-x:0),0),0);
+  (G.news||[]).forEach(n=>{ if (n.q%12===11&&/caixa parado/.test(n.t)) v+=mil(n.t); }); v=arr2(v); if (v<10) return;
+  mov('Devolução do conselho',v); noticia('O conselho mudou a regra: dinheiro do clube só sai com a sua aprovação. Voltaram ao caixa '+fm(v)+' que tinham ido para a sede e os outros esportes.','bom');
 }
 // acesso e queda: a TV e a força comercial mudam e a estrutura se ajusta. Os salários não: quem cai precisa reformular o elenco
 function trocarDivisao(o, r0) {
-  const sobe=o.mov>0; G.eco.com*=sobe?1.2:.78; G.eco.adm*=Math.pow(clamp(receita()/r0,.1,8),.9); G.eco.rec=(G.eco.rec||r0)*receita()/r0; G.eco.par=0;
+  const sobe=o.mov>0; G.eco.com*=sobe?1.2:.78; G.eco.adm*=Math.pow(clamp(receita()/r0,.1,8),.9); G.eco.t0=tamBase()*receita()/r0; G.eco.rec=(G.eco.rec||r0)*receita()/r0; G.eco.par=0;
   // a estrutura guardada na queda volta com o acesso
   const pas=G.eco.pas=G.eco.pas||{}; if (!sobe) pas[eu().d-1]=G.eco.pa;
   if (sobe) { G.eco.pa=Math.max(G.eco.pa,pas[eu().d]||0,.25); G.ref=null; eu().pl.forEach(p=>{ delete p.qs; }); }
@@ -3637,13 +3648,13 @@ function trocarDivisao(o, r0) {
 }
 // ---------- reformulação depois da queda ----------
 // folha que cabe: o que sobra da receita depois da estrutura, dos juros e da comissão técnica
-const folhaCabe = () => { const r=receita(); return Math.max(r*.2,r-G.eco.pa*tamanho()*fNiv()-juros()-G.tec.s*1.25); };
+const folhaCabe = () => { const r=receita(); return Math.max(r*.2,r-G.eco.pa*tamE()*fNiv()-juros()-G.tec.s*1.25); };
 const emReforma = () => !!G.ref&&G.ref.i===G.me;
 // null quando a folha já cabe; senão, a folha alvo, a de hoje e o mês limite (fim da janela do meio do ano)
 function reforma() { if (!emReforma()) return null; const hoje=folha(), alvo=arr2(folhaCabe()); return hoje>alvo*1.03?{alvo,hoje,ate:G.ref.ate}:null; }
 function abrirReforma() {
   // a estrutura encolhe até sobrar perto de 40% da receita para a folha: é o que os clubes da divisão gastam com o elenco
-  const r=receita(), teto=(r*.6-juros()-G.tec.s*1.25)/tamanho()/fNiv(); G.eco.pa=Math.min(G.eco.pa,Math.max(.12,teto)); G.eco.adm=Math.min(G.eco.adm,G.eco.pa*tamanho()*1.3);
+  const r=receita(), teto=(r*.6-juros()-G.tec.s*1.25)/tamE()/fNiv(); G.eco.pa=Math.min(G.eco.pa,Math.max(.12,teto)); G.eco.adm=Math.min(G.eco.adm,G.eco.pa*tamE()*1.3);
   G.ref={i:G.me,ate:(G.ano+1-ANO0)*12+7}; const x=reforma(), nd=DIV[eu().d], c=eu(); if (!x) G.ref.ok=1;
   noticia(x?'Rebaixado, o clube não corta salários. A folha é de '+fm(x.hoje)+' por mês e, na '+nd+', cabem cerca de '+fm(x.alvo)+'. O prazo para reformular o elenco é agosto de '+(G.ano+1)+', quando fecha a segunda janela.':'Mesmo rebaixado, o clube paga uma folha que cabe na '+nd+': '+fm(folha())+' por mês.',x?'ruim':'');
   // os melhores não querem jogar a divisão de baixo
@@ -3885,9 +3896,7 @@ function avancar() {
   const est=fecharEst(rec), mun=fecharMun(); // mundial.js
   const rat=arr2(rec.x.reduce((s,[n,v])=>s+(v>0&&/^Prêmio/.test(n)?v:0),0)*RATEIO); if (rat>=10) { G.caixa-=rat; rec.x.push(['Parte do elenco nos prêmios',-rat]); }
   if (G.eco.hd===undefined) G.eco.hd=G.div;
-  if (G.teto!==0) G.teto=Math.max(0,Math.round(((G.teto===undefined?1:G.teto)-.05)*100)/100);
-  if (m===5) { const c0=G.caixa; caixaParado(); if (G.caixa!==c0) rec.x.push(['Destino do caixa parado',G.caixa-c0]); }
-  cobrarInvestimento(); G.eco.adm+=(G.eco.pa*tamanho()-G.eco.adm)*.08;
+  cobrarInvestimento(); G.eco.adm+=(G.eco.pa*tamE()-G.eco.adm)*.08;
   rec.fim=G.caixa; mesOrc(rec,m); G.fin.push(rec); if (G.fin.length>24) G.fin.shift();
   evoluir(meus.reduce((s,j)=>s+(j.est?0:j.t?.6:1),0)*fr,LES_E*fr);
   // humores
@@ -3981,8 +3990,8 @@ function ofertas() {
   const topo=G.clubs.filter((c,i)=>i!==G.me).map(c=>c.q).sort((a,b)=>b-a)[3]; let n=0;
   shuffle(eu().pl.slice()).forEach(p=>{
     if (n>=(rf?7:4)||p.x||p.emp||p.vai||p.l===2||(p.nv!==undefined&&T()-p.nv<6)) return;
-    if (R()>(p.l?rf?.75:.62:rf&&p.qs?.45:aperto&&p.s>corte?.3:p.f>eu().q+3?.09:.012)) return;
-    const nivel=Math.min(p.f-1,topo), perto=G.clubs.map((c,i)=>i).filter(i=>i!==G.me&&Math.abs(G.clubs[i].q-nivel)<8); if (!perto.length) return;
+    if (R()>(p.l?rf?.75:.62:rf&&p.qs?.45:aperto&&p.s>corte?.3:p.f>eu().q+3?.11:.015)) return;
+    const nivel=Math.min(p.f-1,topo), perto=G.clubs.map((c,i)=>i).filter(i=>i!==G.me&&Math.abs(G.clubs[i].q-nivel)<8&&precisaM(p,i)); if (!perto.length) return;
     // só oferece quem tem porte para pagar: até seis folhas; craque caro demais fica com os dois mais ricos
     let cs=perto.filter(i=>folhaDe(G.clubs[i])*6>=valor(p)); if (!cs.length) cs=perto.sort((a,b)=>folhaDe(G.clubs[b])-folhaDe(G.clubs[a])).slice(0,2);
     n++; G.inbox.push({k:'of',pid:p.i,c:pick(cs),v:arr2(valor(p)*(aperto||p.qs?.78+R()*.2:p.l?.78+R()*.32:.95+R()*.45))});
@@ -4092,7 +4101,7 @@ function fecharAno() {
   if (o.mov>0) { G.acessos++; G.to+=12; G.co+=10; eu().fa*=1+.25*clamp(12000/eu().fa,.25,1); G.ingresso=Math.round(G.ingresso*1.3); } if (o.mov<0) { G.to-=14; G.co-=12; eu().fa*=.88; G.ingresso=Math.min(G.ingresso,Math.round(REF[d+1]*1.1)); }
   ['to','co','ve'].forEach(k=>G[k]=clamp(G[k],0,100));
   // a prestação de contas vem antes do acesso e da queda, com a receita do ano que está acabando
-  o.contas=G.fim?null:fecharOrc(o); G.contQ=tab[0].slice(0,4); caixaParado();
+  o.contas=G.fim?null:fecharOrc(o); G.contQ=tab[0].slice(0,4);
   // campeão da Copa do Brasil e os quatro primeiros vão aos grupos; vice da Copa e quinto, à fase preliminar
   G.vBR=[...new Set([G.copa.camp,...tab[0].slice(0,4),G.copa.vice,...tab[0].slice(4)].filter(i=>i!==undefined&&i!==null))];
   if (d<2) o.sobe=sobem(d+1); if (d>0) o.desce=tab[d-1].slice(SEGURO(d-1));
@@ -4664,7 +4673,7 @@ function pedeF(p) { const m=p.c-T(), d=CF[donoF(p)]; return arr2(valor(p)*([1.6,
 // aceita ganhar menos do que lá, conforme a idade e a vontade; nunca abaixo do mercado daqui
 function salPedidoF(p, ab) { const v=ab===undefined?abertura(p).v:ab, fr=clamp(.98-v*.0075-(idadeFis(p)>=33?.12:0),.3,.95); return arr2(Math.max(Math.min(salJusto(p)*(1.02+dado(p,'w')*.12),p.s*clamp(1.5-v*.005,1.05,1.35)),p.s*fr)); }
 // o clube de lá só empresta quem não é aposta cara, e nem sempre
-const emprestaF = p => p.c-T()>6&&(p.ti===2||p.ti===1&&p.a<=26)&&p.a<=31&&p.dn===undefined&&valor(p)<=AJF.emMax&&ruido(p.n+'em'+G.ano)>-.2;
+const emprestaF = p => p.c-T()>6&&(p.ti===2||p.ti===1&&p.a<=26)&&p.a<IDADE_EMP&&p.dn===undefined&&valor(p)<=AJF.emMax&&ruido(p.n+'em'+G.ano)>-.2;
 // maneiras de trazer: compra, empréstimo, pré-contrato
 function tiposF(p, ab) {
   const v=ab===undefined?abertura(p).v:ab, m=p.c-T(), o=[]; if (v<20) return o;
@@ -4747,7 +4756,7 @@ function novaOfertaF(p, k, alt) {
   if (v>=multaF(p)&&vo>=45&&p.a>=18) return {k:'mxp',pid:p.i,cf:k,v:multaF(p),vo};
   const it={k:'ofe',pid:p.i,cf:k,vo,sl:salF(p,k)};
   if (p.l===2) return p.a>=20&&m>=14&&!p.fz?Object.assign(it,{tp:'em',v:arr2(valor(p)*.06),op:R()<.25?0:arr2(v*1.1)}):null;
-  if (r<(alt?.3:.13)&&p.a>=20&&p.a<=(alt?30:26)&&nv<=4&&!p.fz&&m>=14) Object.assign(it,{tp:'em',v:arr2(valor(p)*.06),op:arr2(v*1.05)});
+  if (r<(alt?.3:.2)&&p.a>=20&&emServe(p)&&nv<=4&&!p.fz&&m>=14) Object.assign(it,{tp:'em',v:arr2(valor(p)*.06),op:arr2(v*1.05)});
   else if (r<.42) Object.assign(it,{tp:'pa',v:arr2(v*1.08)}); else if (r<.62) Object.assign(it,{tp:'bo',v:arr2(v*.88),bo:arr2(v*.28)}); else if (r<.76) Object.assign(it,{tp:'fu',v:arr2(v*.92),fu:pick([.1,.15,.2])}); else Object.assign(it,{tp:'av',v:arr2(v)});
   return it;
 }
@@ -4851,6 +4860,19 @@ const AJM = {of:.07, max:2, pesos:{c:3,s:3,i:2.6,v:1.2,e:1.6}}; // chance por jo
 const MOV26 = {'Botafogo':-1,'Chapecoense':-1,'Internacional':-1,'Remo':-1,'América-MG':-1,'Avaí':-1,'Londrina':-1,'Ponte Preta':-1,'Fortaleza':1,'Juventude':1,'Novorizontino':1,'Vila Nova':1,'Ferroviária':1,'Inter de Limeira':1,'Maringá':1,'Santa Cruz':1,'ABC':1,'ASA':1,'Gama':1,'Goiatuba':1,'Nacional-AM':1,'Uberlândia':1};
 const moveu = i => { const c=G.clubs[i]; return c.d>2?0:c.mv?c.mv[0]===G.ano?c.mv[1]:0:G.ano===ANO0?MOV26[c.n]||0:0; };
 const ondeO = (x, p) => x.c!==undefined?comArt(p,G.clubs[x.c].n):artF(p,x.cf);
+// Empréstimo serve para o jovem que precisa jogar e para o reserva que sobra. Titular não vai, e a partir dos 30 o clube vende ou fica: ele voltaria mais velho e valendo menos
+const IDADE_EMP = 30;
+const melhoresQ = p => eu().pl.filter(x=>x!==p&&x.p===p.p&&!x.vai&&!x.emp&&x.f>=p.f).length;
+const titNaPos = p => titulares().filter(x=>x.p===p.p).length||1;
+// é o primeiro da fila quando um titular se machuca?
+const primRes = p => !titulares().includes(p)&&melhoresQ(p)<=titNaPos(p);
+const emServe = p => p.a<IDADE_EMP&&!titulares().includes(p)&&(p.a<=23||!primRes(p));
+// clube da mesma divisão e do mesmo porte: ninguém empresta para quem disputa a mesma vaga
+const rivalDe = i => { const c=G.clubs[i]; return !c.pq&&c.d===eu().d&&c.q>=eu().q-3; };
+// lá ele joga? E o clube não é concorrente direto
+const emDestino = (p, i) => papelM(p,i)<2&&!rivalDe(i)&&(G.clubs[i].d>=eu().d||p.a<=23);
+// o clube tem lugar para ele: goleiro só para ser titular, e nas outras posições para disputar vaga. O reserva daqui aceita ser mais um
+const precisaM = (p, i) => G.clubs[i].pl.filter(x=>x.p===p.p&&x.f>=p.f).length<[1,5,4,3][p.p]+(p.p&&!titulares().includes(p)?1:0);
 // parte do salário que o clube continua pagando de quem está emprestado por aqui
 const folhaEmp = () => G.ext&&G.ext.out?G.ext.out.reduce((s,x)=>s+(x.sp!==undefined?x.p.s*(1-x.sp):0),0):0;
 const folhaM = c => c.pq?Math.max(60,salJusto({f:c.q})*18):folhaDe(c);
@@ -4859,18 +4881,18 @@ const cabeM = c => folhaM(c)/25*2.6; // salário que cabe por lá: até umas dua
 const papelM = (p, i) => { const c=G.clubs[i], n=c.pl.filter(x=>x.p===p.p&&x.f>=p.f).length; return n<[1,4,3,3][p.p]?p.f>=c.q+4?0:1:2; };
 function buscaM(p) {
   const o={}, d=eu().d, põe=(k,i)=>(o[k]=o[k]||[]).push(i);
-  G.clubs.forEach((c,i)=>{ const g=p.f-c.q; if (i===G.me||g<-4||g>10) return; const mv=moveu(i); if (p.l===2&&c.d<3) return põe('i',i);
+  G.clubs.forEach((c,i)=>{ const g=p.f-c.q; if (i===G.me||g<-4||g>10||!precisaM(p,i)) return; const mv=moveu(i); if (p.l===2&&c.d<3) { if (emDestino(p,i)) põe('i',i); return; }
     if (c.d===3) { if (g>=-2&&g<=7) põe('v',i); } else if (mv<0) põe('c',i); else if (mv>0) põe('s',i); else if (c.d>d||c.q<eu().q-5) põe('i',i); });
-  if (p.f<58) { pequenos(); const u=ufDe(G.me); Object.keys(LISTA_E).forEach(x=>LISTA_E[x].forEach((_,k)=>{ const c=G.clubs[x+k], g=p.f-c.q; if (g>=-3&&g<=9&&(x===u||ruido(p.n+x+k)>.6)) põe('e',x+k); })); }
+  if (p.f<58) { pequenos(); const u=ufDe(G.me); Object.keys(LISTA_E).forEach(x=>LISTA_E[x].forEach((_,k)=>{ const c=G.clubs[x+k], g=p.f-c.q; if (g>=-3&&g<=9&&(x===u||ruido(p.n+x+k)>.6)&&precisaM(p,x+k)) põe('e',x+k); })); }
   const l=Object.keys(o); if (!l.length) return null; let s=R()*l.reduce((a,x)=>a+AJM.pesos[x],0), t=l[0]; for (const x of l) if ((s-=AJM.pesos[x])<=0) { t=x; break; } return {i:pick(o[t]),t};
 }
 // a oferta sai do bolso de quem compra: à vista, em parcelas, por empréstimo com salário dividido ou sem taxa
 function propostaM(p, b) {
   const c=G.clubs[b.i], v=valor(p), m=p.c-T(), fo=folhaM(c), cabe=cabeM(c), bolso=fo*({c:1,s:1.4,i:1.1,v:1.6,e:.8}[b.t]), alvo=v*(.62+R()*.38)*(m<=6?.5:m<=12?.75:1), it={k:'of',pid:p.i,c:b.i,ti:b.t}, paga=p.s<=cabe*1.3;
-  const emp=()=>{ const t=(G.ano+1-ANO0)*12, sp=clamp(Math.round(cabe/p.s*10)/10,.3,1); return p.c<=t||t-T()<4||p.a>22&&v>bolso*4&&p.l!==2?null:Object.assign(it,{tp:'em',v:sp===1&&R()<.5?arr2(v*.04):0,op:R()<(p.a<=21?.45:.2)?0:arr2(v*(.85+R()*.25)),sp,t}); };
+  const emp=()=>{ const t=(G.ano+1-ANO0)*12, sp=clamp(Math.round(cabe/p.s*10)/10,.3,1); return p.c<=t||t-T()<4||p.a>22&&v>bolso*4&&p.l!==2||p.l!==2&&!emServe(p)||!emDestino(p,b.i)?null:Object.assign(it,{tp:'em',v:sp===1&&R()<.5?arr2(v*.04):0,op:R()<(p.a<=21?.45:.2)?0:arr2(v*(.85+R()*.25)),sp,t}); };
   if (p.l===2) return emp();
   if (p.a<=22&&p.f<eu().q&&R()<.65) { const e=emp(); if (e) return e; }
-  if ((p.a>=34||p.a>=31&&m<=12)&&p.s<=cabe*2&&R()<.6) return Object.assign(it,{tp:'gr',v:0});
+  if ((p.a>=34||p.a>=31&&m<=12)&&(m<=12||v<=p.s*6)&&(m<=6||!titulares().includes(p))&&p.s<=cabe*2&&R()<.6) return Object.assign(it,{tp:'gr',v:0});
   if (paga&&alvo<=bolso) return Object.assign(it,{tp:'av',v:arr2(alvo)});
   if (paga&&alvo<=bolso*2.6) return Object.assign(it,{tp:'pa',v:arr2(alvo*1.06)});
   const e=emp(); if (e) return e; return paga&&bolso>=alvo*.45?Object.assign(it,{tp:'av',v:arr2(bolso)}):null;
@@ -4880,7 +4902,7 @@ function ofertasM() {
   shuffle(eu().pl.slice()).forEach(p=>{
     if (n>=AJM.max||mesa+n>=5||p.x>2||p.emp||p.vai||p.fz||p.l!==2&&(p.a<19||p.f>eu().q)||p.nv!==undefined&&T()-p.nv<6||G.inbox.some(x=>x.pid===p.i)) return;
     if (R()>(p.l===2?.55:0)+AJM.of*(xi.includes(p)?.35:1)*(p.l?3.2:1)*(p.c-T()<=12?1.4:1)) return;
-    const b=buscaM(p), it=b&&propostaM(p,b); if (it) { n++; G.inbox.push(it); }
+    let it=null; for (let k=0;k<2&&!it;k++) { const b=buscaM(p); it=b&&propostaM(p,b); } if (it) { n++; G.inbox.push(it); }
   });
 }
 // entra no elenco de um clube daqui, com salário que cabe lá
@@ -4925,7 +4947,7 @@ function pedidosN(it, p) {
   if (it.tp==='bo') { const v=arr2(it.v+it.bo*.55); põe('bf',.36,'Trocar o bônus por valor fixo','Você recebe '+fm(v)+' garantidos, sem depender de metas.','+'+fm(arr2(v-it.v)),()=>{ it.tp='av'; it.v=v; delete it.bo; }); }
   if (F?it.tp==='av':!it.rv&&!c.pq) { const v=arr2(it.v*.95); põe('rv',.45,'Ficar com parte da revenda','O valor cai 5%, para '+fm(v)+', e o clube recebe '+Math.round(revendaBR*100)+'% se ele for vendido de novo.',Math.round(revendaBR*100)+'%',()=>{ it.v=v; if (F) { it.tp='fu'; it.fu=revendaBR; } else it.rv=revendaBR; }); }
   const t=(G.ano+1-ANO0)*12, cabe=!p.fz&&(F?p.a>=20&&m>=14:p.c>t&&t-T()>=4);
-  if (cabe) { const s=F?1:clamp(Math.round(cabeM(c)/p.s*10)/10,.3,1), v=F?arr2(V*.06):s===1?arr2(V*.04):0, o=it.v; põe('em',.45,'Emprestar com opção de compra','Ele vai até '+mesF(F?T()+12:t)+(v?', com taxa de '+fm(v):', com '+Math.round(s*100)+'% do salário pago por eles')+'. Podem comprar por '+fm(o)+'.',v?fm(v):Math.round(s*100)+'%',()=>{ it.tp='em'; it.op=o; it.v=v; if (!F) { it.sp=s; it.t=t; } ['fu','rv','bo'].forEach(k=>delete it[k]); }); }
+  if (cabe&&p.a<IDADE_EMP&&(F||emDestino(p,it.c))) { const s=F?1:clamp(Math.round(cabeM(c)/p.s*10)/10,.3,1), v=F?arr2(V*.06):s===1?arr2(V*.04):0, o=it.v; põe('em',.45,'Emprestar com opção de compra','Ele vai até '+mesF(F?T()+12:t)+(v?', com taxa de '+fm(v):', com '+Math.round(s*100)+'% do salário pago por eles')+'. Podem comprar por '+fm(o)+'.',v?fm(v):Math.round(s*100)+'%',()=>{ it.tp='em'; it.op=o; it.v=v; if (!F) { it.sp=s; it.t=t; } ['fu','rv','bo'].forEach(k=>delete it[k]); }); }
   return l;
 }
 // 1 aceitou, 0 manteve, -1 desistiu
@@ -4961,7 +4983,7 @@ const fimAno = () => (G.ano+1-ANO0)*12;
 // por que o clube não empresta; vazio quando empresta
 function negaEmpM(p, c) {
   if (fimAno()-T()<4) return 'Empréstimo só até agosto: o contrato vai até dezembro.'; const n=comArt('O',G.clubs[c].n);
-  if (!sobraM(p,c)) return n+' não empresta: ele é titular lá.'; if (p.a>22&&!sobraM(p,c,1)) return n+' não empresta: é o primeiro reserva.';
+  if (p.a>=IDADE_EMP) return n+' não empresta: aos '+p.a+' anos, prefere vender.'; if (!sobraM(p,c)) return n+' não empresta: ele é titular lá.'; if (p.a>22&&!sobraM(p,c,1)) return n+' não empresta: é o primeiro reserva.';
   if (p.f>G.clubs[c].q+(p.a<=22?2:-1)) return n+' não empresta: conta com ele no elenco.';
   if (p.a>22&&valor(p)>folha()*2) return n+' não empresta: só vende um jogador desse valor.';
   if (!p.cb&&p.f-mediaMinha()>8) return p.n+' não aceita: quer jogar em um clube maior.';
@@ -6980,7 +7002,7 @@ function mesOrc(rec, m) {
 }
 // ---------- prestação de contas ----------
 function fecharOrc(o) {
-  if (!orcAprovado()) return null; const q=G.orc, x=q.ex, ms=metasOrc(o), ok=ms.filter(m=>m.st==='ok').length, r=receita(), fxm=x.fx/Math.max(1,q.fo), pt=[], exp=G.mc||q.mt.obj, cxOk=G.caixa>=Math.min(q.pv.fim,tetoCaixa()*.9)*.75;
+  if (!orcAprovado()) return null; const q=G.orc, x=q.ex, ms=metasOrc(o), ok=ms.filter(m=>m.st==='ok').length, r=receita(), fxm=x.fx/Math.max(1,q.fo), pt=[], exp=G.mc||q.mt.obj, cxOk=G.caixa>=Math.min(q.pv.fim,caixaRef()*1.2)*.75;
   const soma1=(n,v)=>{ if (Math.abs(v)>=1) pt.push([n,Math.round(v)]); };
   soma1(ok+' de '+ms.length+' metas cumpridas',ok*6-(ms.length-ok)*9); soma1('Gasto sem autorização: '+fm(x.na),-Math.min(45,x.na/r*28)); soma1('Folha acima do teto',-Math.min(25,fxm*7));
   soma1(G.caixa<0?'Caixa negativo em dezembro':cxOk?'Caixa dentro do previsto':'Caixa abaixo do previsto',G.caixa<0?-28:cxOk?7:-7); soma1('Apoio do conselho',(G.co-55)*.2);
@@ -7096,7 +7118,7 @@ function porOrc() { if (!G.inbox.some(i=>i.k==='orc')) G.inbox.splice(G.inbox.fi
 // cria o que falta: ano novo, clube novo ou carreira salva antes desta versão. calado: sem pedir votação, para não travar um mês já começado
 function garanteConselho(calado) {
   garanteEst();
-  if (!G||G.fim||G.fora) return; if (G.dono) { G.orc=null; G.op=null; G.inbox=G.inbox.filter(i=>i.k!=='orc'&&!(i.k==='ev'&&EV[i.id]&&EV[i.id].op)); return; }
+  if (!G||G.fim||G.fora) return; devolveCaixa(); if (G.dono) { G.orc=null; G.op=null; G.inbox=G.inbox.filter(i=>i.k!=='orc'&&!(i.k==='ev'&&EV[i.id]&&EV[i.id].op)); return; }
   if (!nivelVale()&&(G.mes<11||!anoFechado())) anotarNivel(); // carreira salva antes desta conta
   if (G.cc!==G.me) { G.cc=G.me; G.cred=55; G.rej=0; G.nm=0; G.op=null; G.orc=null; G.pln=null; if (G.contas) G.contas=G.contas.filter(c=>c.i===G.me); }
   if (!G.op) G.op=novaOposicao();
@@ -7300,17 +7322,29 @@ function dfConta(it, p) {
   const xi=titulares(), tit=xi.includes(p), cr=tit&&ehCraque(p), q=dfFalta(p), l=naPos(p), sub=l.find(x=>!xi.includes(x)), V=valor(p), m=p.c-T(), sobe=p.a<=23?Math.max(0,p.t-p.f):0, vo=it.vo||0, um=POS_1[p.p], falta=l.length<MIN_M[p.p];
   const frase=a=>a[(p.i+Math.round(it.v||0))%a.length], ped=it.ped||it.tp==='gr'?[]:pedidosN(it,p), tem=k=>ped.some(x=>x.k===k), fim=(v,s,t,pd)=>({v,s,t:t.filter(Boolean).join(' '),pd}), conv=' Eles podem aceitar, manter a oferta ou desistir.';
   const poucos=falta?(l.length?(l.length>1?'Sobrariam':'Sobraria')+' só '+l.length+' '+(l.length>1?POS_PL[p.p]:um)+' no elenco.':'Não sobraria nenhum '+um+' no elenco.'):'';
-  if (it.tp==='gr') return tit?fim(-1,'recusaria',[frase(['Eu não liberaria.','Eu recusaria.']),'Ele ainda é titular, e o clube não recebe nada.',q&&'Se você liberar mesmo assim, eu vou atrás de outro '+um+'.']):fim(1,'liberaria',[frase(['Por mim, pode liberar.','Eu liberaria.']),m<=12?'O contrato acaba em '+mesF(p.c)+', e ele já sairia de graça.':'Ele é reserva e joga pouco.','A folha alivia '+fm(p.s)+' por mês.',q&&'Eu vou atrás de outro '+um+' para o lugar.']);
+  if (it.tp==='gr') {
+    if (tit) return fim(-1,'recusaria',[frase(['Eu não liberaria.','Eu recusaria.']),'Ele ainda é titular, e o clube não recebe nada.',q&&'Se você liberar mesmo assim, eu vou atrás de outro '+um+'.']);
+    if (m>12&&V>p.s*6) return fim(-1,'recusaria',['Eu não daria ele de graça.','Ele vale '+fm(arr2(V))+' e tem contrato até '+mesF(p.c)+'. Se não faz parte dos planos, é melhor pôr à venda.']);
+    return fim(1,'liberaria',[frase(['Por mim, pode liberar.','Eu liberaria.']),m<=12?'O contrato acaba em '+mesF(p.c)+', e ele já sairia de graça.':'Ele é reserva e joga pouco.','A folha alivia '+fm(p.s)+' por mês.',q&&'Eu vou atrás de outro '+um+' para o lugar.']);
+  }
   if (it.tp==='em'&&!it.ob) {
-    const ro=it.op?it.op/V:0, pg=it.sp===undefined?1:it.sp;
-    if (tit&&q) return fim(-1,'recusaria',[frase(['Eu não emprestaria.','Eu recusaria o empréstimo.']),cr?'Ele é um dos três melhores do time.':'Ele é titular, e não há reserva do mesmo nível.','Se quiserem mesmo, que façam proposta de compra.','Se você emprestar assim mesmo, eu vou atrás de outro '+um+'.']);
-    if (falta) return fim(-1,'recusaria',[frase(['Eu não emprestaria agora.','Eu seguraria.']),poucos,'Se você emprestar assim mesmo, eu vou atrás de outro '+um+'.']);
-    if (sobe>=4) { const bom=(tit?'Há reserva do mesmo nível aqui, e':'Aqui ele é reserva, e')+' jogando lá pode voltar melhor.';
+    const ro=it.op?it.op/V:0, pg=it.sp===undefined?1:it.sp, bs=it.c!==undefined, saida=q?'Se você emprestar assim mesmo, eu vou atrás de outro '+um+'.':'', compra='Se quiserem mesmo, que façam proposta de compra.', sal=fm(arr2(p.s*pg));
+    if (tit) return fim(-1,'recusaria',[frase(['Eu não emprestaria.','Eu recusaria o empréstimo.']),cr?'Ele é um dos três melhores do time.':'Ele é titular, e titular não se empresta.',p.a>=IDADE_EMP&&'Aos '+p.a+' anos, ainda voltaria mais velho e valendo menos.',compra,saida]);
+    if (p.a>=IDADE_EMP) {
+      const pq='Aos '+p.a+' anos, ele voltaria mais velho e valendo menos.';
+      if (p.l===2&&!falta) return pg<.6&&tem('sal')?fim(0,'negociaria antes',['Eu pediria que pagassem mais do salário.',pq,'Só vale para aliviar a folha, e ainda sobraria '+fm(arr2(p.s*(1-pg)))+' por mês para nós.'+conv],'sal'):fim(1,'emprestaria',['Como você já abriu essa porta, dá para aceitar: a folha alivia '+sal+' por mês.',pq,'Se aparecer uma compra, eu venderia.']);
+      return tem('vd')&&!falta?fim(0,'negociaria antes',['Emprestar não faz sentido. '+pq,'Eu só aceitaria a venda.'+conv],'vd'):fim(-1,'recusaria',['Eu não emprestaria. '+pq,falta?poucos:compra,saida]);
+    }
+    if (falta) return fim(-1,'recusaria',[frase(['Eu não emprestaria agora.','Eu seguraria.']),poucos,saida]);
+    if (bs&&rivalDe(it.c)) return fim(-1,'recusaria',['Eu não emprestaria para um concorrente direto.','Ele jogaria contra nós na mesma tabela.',compra]);
+    if (bs&&papelM(p,it.c)===2) return fim(-1,'recusaria',['Eu não emprestaria para esse clube.','Lá ele também seria reserva. Sem jogar, volta do mesmo jeito.']);
+    if (p.a>23&&primRes(p)) return fim(-1,'recusaria',[frase(['Eu seguraria.','Eu não emprestaria.']),'Ele é o primeiro reserva da posição: se um titular se machucar, é ele quem joga.']);
+    if (sobe>=4) { const bom='Aqui ele é reserva, e jogando lá pode voltar melhor.';
       if (it.op&&ro<1.25) return tem('so')?fim(0,'negociaria antes',['O empréstimo é bom, mas eu tiraria a opção de compra.',bom,'Ele pode chegar a '+p.t+' e valer mais do que os '+fm(it.op)+' da opção.'+conv],'so'):ro>=1?fim(1,'emprestaria',['Eu emprestaria.',bom,'A opção de compra está '+(ro>1.03?'acima do':'no')+' valor de hoje.']):fim(-1,'recusaria',['Eu não emprestaria com essa opção.','Ele pode chegar a '+p.t+', e '+fm(it.op)+' é menos do que ele vale hoje.']);
       return fim(1,'emprestaria',[frase(['Eu emprestaria.','Por mim, pode emprestar.']),bom,it.op?'A opção de compra está bem acima do valor de hoje.':'E ele volta com certeza, porque não há opção de compra.']); }
     if (it.op&&ro<.88&&tem('op')) return fim(0,'negociaria antes',['Eu emprestaria, mas subiria o preço da opção.','Pelo contrato, eles podem comprar por '+fm(it.op)+', e ele vale '+fm(arr2(V))+' hoje.'+conv],'op');
     if (pg<.6&&tem('sal')) return fim(0,'negociaria antes',['Eu emprestaria, mas pediria que pagassem mais do salário.','Com esta proposta, ainda sobra '+fm(arr2(p.s*(1-pg)))+' por mês para nós.'+conv],'sal');
-    return fim(1,'emprestaria',[frase(['Por mim, pode emprestar.','Eu emprestaria.']),tit?'Há reserva do mesmo nível, e a folha alivia '+fm(arr2(p.s*pg))+' por mês.':'Ele é reserva, e a folha alivia '+fm(arr2(p.s*pg))+' por mês.',it.op&&ro>=1.03&&'A opção de compra também está acima do valor dele.']);
+    return fim(1,'emprestaria',[frase(['Por mim, pode emprestar.','Eu emprestaria.']),'Ele joga pouco aqui, e a folha alivia '+sal+' por mês.',it.op&&ro>=1.03&&'A opção de compra também está acima do valor dele.']);
   }
   // venda, ou empréstimo com compra obrigatória
   const ob=it.tp==='em', hoje=ob?it.v:it.k==='ofe'?contaF(it,p).hoje:hojeM(it), v=ob?it.op+it.v:it.v+(it.bo||0)*.4+it.v*((it.fu||0)+(it.rv||0))*.3, r=v/V, pc=Math.round(Math.abs((ob?it.op:it.v)/V-1)*100), ver=ob?'emprestaria':'venderia';
@@ -7324,7 +7358,7 @@ function dfConta(it, p) {
   if (cx) põe(pr,cx>1?-.25:-.1,cx>1?7:4,cx>1?'O caixa está negativo, e esse dinheiro faz falta.':'O caixa está curto, e esse dinheiro ajuda.');
   if (meta) põe(pr,-.03,1,'Ajuda na meta de vendas do orçamento.');
   const presa=m<=RV_MES&&(p.rn===p.c||rvTrava(p,xi)); if (presa) põe(pr,m<=6?-.35:-.2,6,'O contrato acaba em '+mesF(p.c)+', e a renovação está difícil. Depois ele sai de graça.'); else if (m<=14) põe(pr,-.04,2,'O contrato acaba em '+mesF(p.c)+', e as próximas ofertas devem vir menores.');
-  if (p.a>=32) põe(pr,-.15,5,'Aos '+p.a+' anos, ele tende a valer menos a cada temporada.'); else if (p.a>=30) põe(pr,-.08,3,'Aos '+p.a+' anos, o preço dele tende a cair.');
+  const ix=idadeFis(p); if (!p.p&&tit&&p.a>=28&&ix<=30) põe(ct,.08,4,'Goleiro de '+p.a+' anos ainda tem temporadas de bom nível pela frente.'); else if (ix>=32) põe(pr,-.15,5,'Aos '+p.a+' anos, ele tende a valer menos a cada temporada.'); else if (ix>=30) põe(pr,-.08,3,'Aos '+p.a+' anos, o preço dele tende a cair.');
   if (vo>=75) põe(pr,-.1,4,'Ele quer muito ir, e segurar pode custar o vestiário.'); else if (vo>=60) põe(pr,-.05,2,'Ele quer ir.');
   if (pc>=5) (r>=1?pr:ct).push([pc>=15?6:3,'O valor está '+pc+'% '+(r>=1?'acima':'abaixo')+' do mercado.']); else (r>=al?pr:ct).push([1,'O valor está perto do mercado.']);
   al=clamp(al,.6,1.4); const top=(l,n)=>l.sort((a,b)=>b[0]-a[0]).slice(0,n).filter(x=>x[0]>0).map(x=>x[1]).join(' '), mesmo=q&&'Se você '+(ob?'emprestar':'vender')+' mesmo assim, eu vou atrás de outro '+um+'.';
@@ -9738,6 +9772,8 @@ function financas() {
   const p=previsao(), v={orc:orcVale()?gsTela:null,com:cmTela,banco:finBanco}[ui.cmParte], n=cmPend();
   return `<div class="wrap pagina fin"><div class="fin-partes" role="group" aria-label="Partes das finanças">${[['','Contas'],['orc','Orçamento'],['com','Comercial'],['banco','Dívida e ingresso']].filter(x=>x[0]!=='orc'||orcVale()).map(([k,t])=>`<button data-a="finParte" data-v="${k}" aria-pressed="${(ui.cmParte||'')===k}">${t}${k==='com'&&n?`<i class="tp-conta" aria-label="${cmPlural(n,'espaço com propostas','espaços com propostas')}">${n}</i>`:''}</button>`).join('')}</div>${v?v(p):finContas(p)}</div>`;
 }
+// o que há dentro da maior despesa, e quanto o crescimento já economiza
+const admTxt=()=>{ const eco=G.eco.pa*(tamanho()-tamE())*fNiv(); return 'Estrutura e administração reúne encargos e 13º, direitos de imagem, viagens, jogos, base, futebol feminino, sede e funcionários.'+(eco>=50?' O clube cresceu, e o que entra a mais pede 30% menos desse gasto: são '+gsNb(fm(arr2(eco)))+' a menos por mês.':''); };
 function finContas(p) {
   const ano=receitaAno(), dr=G.div/ano, u=G.fin[G.fin.length-1], ant=G.fin[G.fin.length-2], fo=folha(), mx=Math.max(1,...Object.values(p.r),...Object.values(p.g)), ad=Object.values(com().c).filter(c=>c.ad>T()&&!c.vista);
   const li=(o,t,k)=>Object.entries(o).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="fluxo ${k}"><span>${n}</span><b>${fm(v)}</b><small>${pct(v/Math.max(1,t))}</small><div class="trilho"><i style="width:${v/mx*100}%"></i></div></div>`).join('');
@@ -9747,7 +9783,7 @@ function finContas(p) {
   return `<section class="pilha"><h2>Finanças de ${MES[G.mes].toLowerCase()}</h2><div class="kpis">${kpi('Caixa',fm(G.caixa),u?(dif<0?'Caiu ':'Subiu ')+fm(Math.abs(dif))+' no último mês':'Dinheiro na conta hoje',G.caixa<0?'neg':'')}${kpi('Saldo previsto do mês',fm(p.saldo),'Sem vendas, compras e prêmios',p.saldo<0?'neg':'pos')}${kpi('Dívida',G.div<1?'Nenhuma':fm(G.div),G.div<1?'Sem juros a pagar':emAnos(dr))}${kpi('Folha mensal',fm(fo),folhaPeso())}</div>${alerta}</section>
   <section class="pilha"><h2>Caixa no fim de cada mês</h2>${G.fin.length>1?`<p class="peq" id="graf-t"></p><svg class="grafico2" id="graf" role="img" tabindex="0" aria-label="Linha do caixa no fim de cada mês. Os números estão na tabela logo abaixo."></svg>`:'<p class="mut">O gráfico aparece depois de dois meses de mandato.</p>'}
   ${G.fin.length?dobra('extrato','Ver mês a mês',`<table class="extrato"><thead><tr><th>Mês</th><th class="d">Entrou</th><th class="d">Saiu</th><th class="d">Negócios</th><th class="d">Caixa</th></tr></thead><tbody>${G.fin.slice().reverse().map(f=>{const x=f.x.reduce((s,e)=>s+e[1],0);return `<tr><td>${mesAno(f.q)}</td><td class="d">${semRS(soma(f.r))}</td><td class="d">${semRS(soma(f.g))}</td><td class="d">${x?semRS(x):'0'}</td><td class="d ${f.fim<0?'ruim':''}"><b>${semRS(f.fim)}</b></td></tr>`;}).join('')}</tbody></table><p class="peq mut">Valores em reais. Negócios são vendas, compras, luvas, prêmios e obras. Empréstimos entram direto no caixa.</p>`):''}</section>
-  <section class="contas"><div class="pilha"><div class="linha entre"><h2>Entra por mês</h2><span class="num bom total">${fm(p.tr)}</span></div>${li(p.r,p.tr,'')}${ad.length?`<p class="peq mut">O patrocínio está ${fm(ad.reduce((s,c)=>s+c.m,0))} menor: parcelas adiantadas até ${mesAno(Math.max(...ad.map(c=>c.ad))-1)}.</p>`:''}</div><div class="pilha"><div class="linha entre"><h2>Sai por mês</h2><span class="num ruim total">${fm(p.tg)}</span></div>${li(p.g,p.tg,'sai')}</div></section>
+  <section class="contas"><div class="pilha"><div class="linha entre"><h2>Entra por mês</h2><span class="num bom total">${fm(p.tr)}</span></div>${li(p.r,p.tr,'')}${ad.length?`<p class="peq mut">O patrocínio está ${fm(ad.reduce((s,c)=>s+c.m,0))} menor: parcelas adiantadas até ${mesAno(Math.max(...ad.map(c=>c.ad))-1)}.</p>`:''}</div><div class="pilha"><div class="linha entre"><h2>Sai por mês</h2><span class="num ruim total">${fm(p.tg)}</span></div>${li(p.g,p.tg,'sai')}<p class="peq mut">${admTxt()}</p></div></section>
   ${foContas()}
   ${u&&u.x.length?`<section class="pilha"><h2>Fora da rotina em ${MES[u.q%12].toLowerCase()}</h2><div class="avulsos">${u.x.slice().sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([n,v])=>`<div class="linha entre"><span class="cresce">${esc(n)}</span><b class="${v<0?'ruim':'bom'}">${v>0?'+':''}${fm(v)}</b></div>`).join('')}</div></section>`:''}
   <p class="peq mut fonte">${est?'Dívida, receita e folha do início da carreira vêm de Sports Value, EY, Anresf e ge, com balanços de 2025. O que não é publicado é estimado.'+(le.length?` <b>Estimativas no seu clube: ${le.join(', ')}.</b>`:''):'Dívida, receita e folha do início da carreira são estimadas pelo jogo.'} Do primeiro mês em diante, os números são do jogo.</p>`;
