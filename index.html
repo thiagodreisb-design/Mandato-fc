@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="mandato-versao" content="202612240059">
+<meta name="mandato-versao" content="202612240124">
 <title>Mandato FC</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Você preside um clube brasileiro: caixa, elenco, estrutura e eleição.">
@@ -3846,7 +3846,7 @@ const custoOp = e => e.cx?arr2(Math.abs(e.cx*unidade()))*Math.sign(e.cx):0;
 function assinar(it, n) { const o=it.ops[n]; masterDoAno(o); if (o.l) mov('Luvas: '+o.n,o.l); G.to=clamp(G.to+o.to,0,100); G.inbox=G.inbox.filter(x=>x!==it); noticia(o.n+' é o patrocinador máster da temporada.'); }
 // pat: patrocínio; ev: dilema do clube; vd: assunto da vida pessoal
 // orc: orçamento do ano, à espera da proposta da diretoria
-const exige = i => i.k==='ev'||i.k==='pat'||i.k==='vd'||i.k==='orc'||i.k==='ct'&&rvPend(i).length>0;
+const exige = i => i.k==='ev'||i.k==='pat'||i.k==='vd'||i.k==='orc'||i.k==='ct'&&rvPrende(i);
 const pendente = () => G.inbox.find(exige);
 
 // ---------- avanço do mês ----------
@@ -7391,8 +7391,10 @@ function rvTrava(p, xi) {
   if (!rvCabe(p)) return orcAprovado()?'O aumento passa do teto da folha.':'O aumento pesa demais na folha.';
   return '';
 }
-// quem ainda espera a sua resposta nesta carta. Sai da lista quem renovou, foi negociado ou já teve resposta
-const rvPend = it => it.l.map(meuJog).filter(p=>p&&rvLivre(p)&&p.c-T()<=RV_AVISO&&p.rn!==p.c&&(rvUlt(p)||p.ra!==p.c));
+// quem ainda espera a sua resposta nesta carta. Sai da lista quem renovou, foi negociado, já teve resposta ou encerrou a conversa deste mês
+const rvPend = it => it.l.map(meuJog).filter(p=>p&&rvLivre(p)&&p.c-T()<=RV_AVISO&&p.rn!==p.c&&(rvUlt(p)||p.ra!==p.c&&!(p.z>T())));
+// só o último mês de contrato segura o jogo; antes disso a carta é opcional
+const rvPrende = it => rvPend(it).some(rvUlt);
 // no começo do mês: o diretor renova quem ele pode, e o resto vai para a sua mesa. so: só monta a carta, sem renovar ninguém
 function rvMes(so) {
   const g=rvG(), xi=titulares(), l=eu().pl.filter(p=>rvLivre(p)&&p.c-T()<=RV_MES).sort((a,b)=>b.f-a.f), ok=[]; let dif=0;
@@ -7409,8 +7411,8 @@ function rvDecide(p, anos) {
 }
 // sim: 1 renova todos, 2 segue o diretor, 0 não renova ninguém
 function rvTudo(it, sim) {
-  const xi=titulares(), td=rvPend(it), l=sim===2?td.filter(p=>!rvTrava(p,xi)):td; if (sim===2) td.filter(p=>!l.includes(p)).forEach(p=>rvDecide(p,0)); l.forEach(p=>rvDecide(p,sim?rvAnos(p):0)); if (!l.length) return td.length?'Respostas anotadas. Ninguém foi renovado.':'Nenhum contrato esperando resposta.';
-  return sim?(l.length>1?l.length+' contratos renovados: '+listaMax(l.map(p=>p.n),4):l[0].n+' renovou')+'. A folha agora é de '+fm(folha())+' por mês.':l.length>1?'Respostas anotadas para '+l.length+' jogadores.':'Resposta anotada para '+l[0].n+'.';
+  const xi=titulares(), td=rvPend(it), l=sim===2?td.filter(p=>!rvTrava(p,xi)):td; if (sim===2) td.filter(p=>!l.includes(p)).forEach(p=>rvDecide(p,0)); const c0=l.map(p=>p.c); l.forEach(p=>rvDecide(p,sim?rvAnos(p):0)); const ok=l.filter((p,k)=>p.c>c0[k]); if (sim&&l.length&&!ok.length) return 'Ninguém quis renovar neste mês.'; if (!l.length) return td.length?'Respostas anotadas. Ninguém foi renovado.':'Nenhum contrato esperando resposta.';
+  return sim?(ok.length>1?ok.length+' contratos renovados: '+listaMax(ok.map(p=>p.n),4):ok[0].n+' renovou')+'. A folha agora é de '+fm(folha())+' por mês.':l.length>1?'Respostas anotadas para '+l.length+' jogadores.':'Resposta anotada para '+l[0].n+'.';
 }
 // carreira de antes da renovação automática: quem saiu de graça nos últimos dois anos e ainda dá para trazer de volta
 function rvPerdidos() {
@@ -9259,7 +9261,7 @@ function msPassos() {
 }
 // primeiro o que trava o mês; depois o que custa caro ignorar, os pedidos da equipe e as propostas
 function msItens() {
-  const ordem=x=>x.k==='ola'?0:exige(x)?1:x.k==='fz'||x.k==='opc'||x.k==='rvr'||x.pv?2:x.k==='ped'?3:x.k==='of'||x.k==='ofe'?4:5;
+  const ordem=x=>x.k==='ola'?0:exige(x)?1:x.k==='fz'||x.k==='opc'||x.k==='rvr'||x.k==='ct'||x.pv?2:x.k==='ped'?3:x.k==='of'||x.k==='ofe'?4:5;
   const l=G.inbox.map((it,i)=>[it,i]).filter(([it])=>it.k!=='reu').sort((a,b)=>ordem(a[0])-ordem(b[0])).map(x=>[...x,ordem(x[0]),cartaItem(...x)]).filter(x=>x[3]), q=f=>l.filter(x=>f(x[2])).map(x=>x[3]).join(''), of=l.filter(x=>x[2]===4), depois=l.some(x=>x[2]>1);
   return q(n=>n<2)+(depois&&l.some(x=>x[2]===1)?'<p class="peq mut">O resto é opcional. Sem resposta neste mês, vale o que está escrito em cada item.</p>':'')+q(n=>n===2||n===3)+(of.length>1?msOfertas(of):q(n=>n===4))+q(n=>n===5);
 }
@@ -11060,16 +11062,16 @@ function rvCarta(it, i) {
   const l=rvPend(it); if (!l.length) return ''; const xi=titulares(), sg=l.filter(p=>!rvTrava(p,xi)), ult=l.filter(rvUlt), a=rvG().a, ws=l.reduce((s,p)=>s+pedeRenova(p)-p.s,0), nv=folha()+ws;
   const linha=p=>{ const w=pedeRenova(p), n=rvAnos(p), tv=rvTrava(p,xi), u=rvUlt(p); return `<li><div class="linha entre rv-q"><div class="cresce"><b>${esc(p.n)}</b><small>${EL_POS[p.p]}, ${p.a} anos, ${xi.includes(p)?'titular':'reserva'}. Vale ${elR(valor(p))}. ${u?'<span class="ruim">Sai no fim deste mês.</span>':`Contrato até ${elMesC(p.c-1)}.`}</small></div>${ofNota(p)}</div>
   <p class="peq">${tv?esc(tv):'Eu renovaria. '+(xi.includes(p)?'É titular.':valor(p)>=w*10?'Ainda pode render uma venda.':'Faz falta no elenco.')}</p>
-  <div class="ops"><button data-a="rvSim" data-i="${p.i}" data-v="${n}"><span>Renovar por ${n>1?n+' anos':'um ano'}</span><small class="gs-cu">${elR(w)} por mês${Math.abs(w-p.s)>=1?`, hoje ${elR(p.s)}`:''}</small></button><button data-a="rvNao" data-i="${p.i}"><span>${u?'Deixar sair':'Decidir depois'}</span><small class="gs-cu">${u?'Sai de graça':'Volto a perguntar'}</small></button></div>${bt('jog','Ver a ficha e outras opções',`class="mini" data-v="${p.i}" aria-label="Ver a ficha de ${esc(p.n)}"`)}</li>`; };
-  return `<article class="carta urg rv-c"><p class="ms-faixa">${iconeNav('alerta',20)}Precisa da sua decisão</p><h2>${ult.length?(ult.length>1?ult.length+' contratos acabam neste mês':'Um contrato acaba neste mês'):l.length>1?l.length+' contratos no fim':'Contrato no fim'}</h2>${gsQuem('fut')}<p>${ult.length?'Sem renovação, '+(ult.length>1?'eles saem':'ele sai')+' de graça.'+(ult.length<l.length?' Os outros contratos desta lista acabam em até seis meses.':''):'A partir do mês que vem, um clube de fora pode assinar com '+(l.length>1?'eles':'ele')+' sem pagar nada.'} ${a&&!sg.length?(l.length>1?'Estes eu não renovo':'Este eu não renovo')+' sem falar com você.':''}</p>
-  ${l.length>1?`<div class="ops">${sg.length&&sg.length<l.length?`<button data-a="rvTds" data-i="${i}" data-v="2"><span>Seguir a sugestão</span><small class="gs-cu">Renova ${sg.length} de ${l.length}. A folha vai para ${elR(folha()+sg.reduce((s,p)=>s+pedeRenova(p)-p.s,0))}</small></button>`:''}<button data-a="rvTds" data-i="${i}" data-v="1"><span>Renovar todos os ${l.length}</span><small class="gs-cu">A folha vai para ${elR(nv)}${orcAprovado()&&nv>G.orc.fo+1?`, acima do teto de ${elR(G.orc.fo)}`:''}</small></button></div>`:''}<ul class="rv-l" role="list">${l.map(linha).join('')}</ul></article>`;
+  <div class="ops"><button data-a="rvSim" data-i="${p.i}" data-v="${n}"><span>Renovar por ${n>1?n+' anos':'um ano'}</span><small class="gs-cu">${elR(w)} por mês${Math.abs(w-p.s)>=1?`, hoje ${elR(p.s)}`:''}</small></button><button data-a="rvNao" data-i="${p.i}"><span>${u?'Deixar sair':'Decidir depois'}</span><small class="gs-cu">${u?'Sai de graça':'Pergunto no último mês'}</small></button></div>${bt('jog','Ver a ficha e outras opções',`class="mini" data-v="${p.i}" aria-label="Ver a ficha de ${esc(p.n)}"`)}</li>`; };
+  const h=ult.length?'h2':'h3'; return `<article class="carta ${ult.length?'urg ':''}rv-c">${ult.length?`<p class="ms-faixa">${iconeNav('alerta',20)}Precisa da sua decisão</p>`:''}<${h}>${ult.length?(ult.length>1?ult.length+' contratos acabam neste mês':'Um contrato acaba neste mês'):l.length>1?l.length+' contratos no fim':'Contrato no fim'}</${h}>${gsQuem('fut')}<p>${ult.length?'Sem renovação, '+(ult.length>1?'eles saem':'ele sai')+' de graça.'+(ult.length<l.length?' Os outros contratos desta lista acabam em até seis meses.':''):(l.some(p=>p.c-T()<=5)?'Um clube de fora já pode':'A partir do mês que vem, um clube de fora pode')+' assinar com '+(l.length>1?'eles':'ele')+' sem pagar nada.'} ${a&&!sg.length?(l.length>1?'Estes eu não renovo':'Este eu não renovo')+' sem falar com você.':''}</p>
+  ${l.length>1?`<div class="ops">${sg.length&&sg.length<l.length?`<button data-a="rvTds" data-i="${i}" data-v="2"><span>Seguir a sugestão</span><small class="gs-cu">Renova ${sg.length} de ${l.length}. A folha vai para ${elR(folha()+sg.reduce((s,p)=>s+pedeRenova(p)-p.s,0))}</small></button>`:''}<button data-a="rvTds" data-i="${i}" data-v="1"><span>${l.length===2?'Renovar os dois':'Renovar todos os '+l.length}</span><small class="gs-cu">A folha vai para ${elR(nv)}${orcAprovado()&&nv>G.orc.fo+1?`, acima do teto de ${elR(G.orc.fo)}`:''}</small></button></div>`:''}<ul class="rv-l" role="list">${l.map(linha).join('')}</ul>${ult.length?'':'<p class="peq mut">Não trava o mês. Sem resposta, volto a perguntar no mês que vem.</p>'}</article>`;
 }
 // quem saiu de graça antes da renovação automática
 function rvCartaVolta() {
   const l=rvPerdidos(); if (!l.length) return ''; const n=eu().pl.length;
   return `<article class="carta rv-c"><h3>${l.length>1?l.length+' jogadores saíram':'Um jogador saiu'} de graça nos últimos dois anos</h3>${gsQuem('fut')}<p>O contrato acabou sem renovação. Consigo trazer de volta agora, sem taxa e sem luvas, por dois anos. Vale só neste mês.</p>${n>=32?'<p class="ruim">O elenco já tem 32 jogadores. Venda ou libere alguém antes.</p>':''}<ul class="rv-l" role="list">${l.map(([p,c])=>`<li><div class="linha entre rv-q"><div class="cresce"><b>${esc(p.n)}</b><small>${EL_POS[p.p]}, ${p.a} anos. ${c<0?'Está sem clube':'Está '+esc(comArt('no',G.clubs[c].n))}. Vale ${elR(valor(p))}.</small></div>${ofNota(p)}</div><div class="ops"><button data-a="rvVem" data-i="${p.i}" ${n>=32?'disabled':''}><span>Trazer de volta</span><small class="gs-cu">${elR(rvSal(p))} por mês</small></button></div></li>`).join('')}</ul>${bt('rvFim','Não quero nenhum','class="mini"')}</article>`;
 }
-const rvModo=()=>`<section class="pilha rv-m"><h3>Quem renova os contratos</h3><div class="plat cm-modo" role="group" aria-label="Quem renova os contratos">${[[1,'O diretor renova sozinho','A oito meses do fim, ele renova quem é útil ou ainda vale uma venda, dentro do teto da folha. Os outros casos ele traz para você.'],[0,'Eu decido cada um','A seis meses do fim, os principais jogadores aparecem na sua mesa.']].map(([v,t,x])=>`<button data-a="rvMd" data-v="${v}" aria-pressed="${rvG().a===v}"><b>${t}</b>${x}</button>`).join('')}</div><p class="peq mut">Nos dois casos, o mês não avança com um contrato no fim sem a sua resposta.</p></section>`;
+const rvModo=()=>`<section class="pilha rv-m"><h3>Quem renova os contratos</h3><div class="plat cm-modo" role="group" aria-label="Quem renova os contratos">${[[1,'O diretor renova sozinho','A oito meses do fim, ele renova quem é útil ou ainda vale uma venda, dentro do teto da folha. Os outros casos ele traz para você.'],[0,'Eu decido cada um','A seis meses do fim, os principais jogadores aparecem na sua mesa.']].map(([v,t,x])=>`<button data-a="rvMd" data-v="${v}" aria-pressed="${rvG().a===v}"><b>${t}</b>${x}</button>`).join('')}</div><p class="peq mut">Nos dois casos, no último mês de um contrato o jogo só avança depois da sua resposta.</p></section>`;
 // no Mercado: pedir um nome ao diretor de futebol e responder aos negócios que ele trouxe
 function dfBloco() {
   const d=dirF(), l=G.inbox.map((it,i)=>[it,i]).filter(([it])=>it.id==='df_contrata'&&pedValido(it)), fim=d.n>=DF_MAX, vt=vetoContratar();
