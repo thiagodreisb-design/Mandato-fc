@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="mandato-versao" content="202612232233">
+<meta name="mandato-versao" content="202612240059">
 <title>Mandato FC</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Você preside um clube brasileiro: caixa, elenco, estrutura e eleição.">
@@ -986,6 +986,9 @@ dialog .tr-sala{border:0;border-radius:0}
 
 /* sugestões dos diretores */
 .df-bl{display:grid;gap:12px}.df-pos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.df-pos button{min-height:44px}@media(min-width:700px){.df-pos{grid-template-columns:repeat(4,minmax(0,1fr))}}.df-sug{display:grid;gap:10px;background:var(--soft);border-radius:var(--r);padding:12px 14px}.df-sug button{justify-self:start;min-height:44px}.df-fa{margin:0;display:grid}.df-fa div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.df-fa dt{color:var(--mut);flex:none}.df-fa dd{margin:0;text-align:right;font-weight:600}.df-jog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-top:1px solid var(--line)}.df-jog p{flex:1;margin:0}.df-jog button{flex:none;min-height:44px}
+
+.rv-l{list-style:none;margin:0;padding:0;display:grid}.rv-l>li{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line)}.rv-l p{margin:0}.rv-l .mini{justify-self:start;min-height:44px}
+.rv-q{align-items:flex-start;gap:12px}.rv-q b{display:block}.rv-q small{display:block;color:var(--mut);font-size:13px;line-height:1.45}.rv-q small .ruim{color:var(--ruim)}
 
 </style>
 <style>
@@ -3745,7 +3748,8 @@ function proposta(id, taxa, sal, anos, sa, fp) {
   return {t:'Acordo fechado. '+p.n+' assinou por '+anos+(anos>1?' anos.':' ano.'),fim:1,ok:1};
 }
 function renovar(id, anos, chora) {
-  const p=eu().pl.find(p=>p.i===id); if (p.z>T()) return 'Ele só volta a conversar no mês que vem.';
+  // no último mês de contrato, a pedida dele continua de pé mesmo depois de uma recusa
+  const p=eu().pl.find(p=>p.i===id); if (p.z>T()&&(chora||p.c-T()>1)) return 'Ele só volta a conversar no mês que vem.';
   if (p.emp) return 'Ele está emprestado: só o clube dono pode renovar.'; if (p.vai) return 'A saída dele já está acertada.';
   const w=pedeRenova(p), s=chora?arr2(w*.85):w;
   // ganhar menos do que hoje, só quem está acima do mercado e no último ano de contrato, e mesmo assim com metade da chance
@@ -3763,12 +3767,11 @@ const tira = p => { somaH(p); eu().pl=eu().pl.filter(x=>x!==p); G.inbox=G.inbox.
 function vender(it) {
   const p=eu().pl.find(p=>p.i===it.pid); if (!p) return; if (it.tp) return venderM(it,p); // proposta de clube com pouco dinheiro (europa.js)
   const craque=time(G.me).xi.slice().sort((a,b)=>b.f-a.f).slice(0,3).includes(p); _rt={};
-  mov('Venda: '+p.n,it.v); if (orcVale()) G.orc.ex.vd+=it.v; tira(p); passou(p,it.c,'v',it.v); Object.assign(p,{l:0,k:0,w:0,z:0}); delete p.qs; limpaF(p); const c=G.clubs[it.c]; if (c.d!==eu().d) { p.g=0; delete p.gc; } if (pais(it.c)!=='BRA') p.na=p.na||'BRA'; c.pl.push(p);
+  mov('Venda: '+p.n,it.v); if (orcVale()) G.orc.ex.vd+=it.v; tira(p); passou(p,it.c,'v',it.v); Object.assign(p,{l:0,k:0,w:0,z:0}); delete p.qs; limpaF(p); const c=G.clubs[it.c]; if (c.d!==eu().d) { p.g=0; delete p.gc; } if (pais(it.c)!=='BRA') p.na=p.na||'BRA'; if (it.rv) p.rv=[it.rv,G.me]; c.pl.push(p);
   const f=c.pl.filter(x=>x.p===p.p&&x!==p).sort((a,b)=>a.f-b.f)[0]; if (f) { c.pl=c.pl.filter(x=>x!==f); dispensaM(f,it.c); }
   if (craque) { G.to=clamp(G.to-6,0,100); G.ve=clamp(G.ve-4,0,100); }
   noticia(p.n+' foi vendido '+comArt('ao',c.n)+' por '+fm(it.v)+'.');
 }
-function pedirMais(it) { const p=eu().pl.find(p=>p.i===it.pid); if (it.tp) return pedirMaisM(it,p); if (it.ped||R()>.5) { G.inbox=G.inbox.filter(x=>x!==it); return comArt('O',G.clubs[it.c].n)+' desistiu de '+p.n+'.'; } it.v=arr2(it.v*1.15); it.ped=1; return comArt('O',G.clubs[it.c].n)+' subiu a proposta para '+fm(it.v)+'.'; }
 function trocarTecnico(k) {
   limpaPool(); const n=G.tecs[k]; if (!n) return 'Ele já acertou com outro clube.'; const m=multaTec(G.tec), v=G.tec; if (m+(n.mu||0)+n.s>G.caixa) return 'O caixa não cobre '+(m?'a multa do atual e ':'')+'a chegada do novo.';
   const cedo=!v.it&&v.d!==undefined&&T()-v.d<6; // trocar de novo em menos de seis meses desgasta em vez de animar
@@ -3827,7 +3830,7 @@ const EV = {
  escola:{t:'Escola dos atletas da base',x:()=>'Metade dos atletas da base está com notas abaixo do mínimo. A coordenação pede reforço no acompanhamento escolar.',o:[['Montar estrutura própria','O clube contratou professores e abriu salas de estudo para a base.',{cx:-2,to:4,co:3}],['Fazer convênio com uma escola','Os atletas passaram a ter reforço duas vezes por semana.',{cx:-.4,to:1,co:1}],['Manter como está','Famílias de atletas levaram a reclamação à imprensa.',{to:-3,co:-2}]]},
  reuniao:{t:'Cobrança da torcida',se:()=>G.to<48,x:()=>'Depois dos últimos resultados, representantes da torcida pedem uma reunião com a diretoria e com o elenco.',o:[['Receber sem o elenco','A reunião durou duas horas e terminou com um canal fixo de diálogo. O conselho criticou a falta de aviso.',{to:5,co:-2}],['Levar o elenco à reunião','A torcida apresentou as cobranças aos jogadores. O elenco criticou a exposição.',{to:9,ve:-8}],['Recusar e reforçar a segurança','Houve protesto em frente à sede, sem incidentes. O elenco apoiou a decisão.',{cx:-.5,to:-5,co:3,ve:3}]]}};
 function decidir(it, n) {
-  if (it.k==='vd') return decidirVida(it,n); if (it.k==='orc') return orcAuto();
+  if (it.k==='vd') return decidirVida(it,n); if (it.k==='orc') return orcAuto(); if (it.k==='ct') return {t:rvTudo(it,n?0:1),ef:[]};
   let [,txt,e,ruim,rt,ch]=EV[it.id].o[n], mau=false; if (ruim&&R()<(typeof ch==='function'?ch(it):ch)) { e=ruim; txt=rt; mau=true; } if (typeof txt==='function') txt=txt(it);
   const u=unidade(), p=eu().pl.find(p=>p.i===it.pid), ef=[]; if (e.fz) { const z=e.fz(it,p)||{}; if (z.t) txt=z.t; if (z.ef) ef.push(...z.ef); }
   if (e.cx) { const v=arr2(Math.abs(e.cx*u))*Math.sign(e.cx); mov(EV[it.id].t,v); ef.push(['Caixa',v,1]); }
@@ -3843,7 +3846,7 @@ const custoOp = e => e.cx?arr2(Math.abs(e.cx*unidade()))*Math.sign(e.cx):0;
 function assinar(it, n) { const o=it.ops[n]; masterDoAno(o); if (o.l) mov('Luvas: '+o.n,o.l); G.to=clamp(G.to+o.to,0,100); G.inbox=G.inbox.filter(x=>x!==it); noticia(o.n+' é o patrocinador máster da temporada.'); }
 // pat: patrocínio; ev: dilema do clube; vd: assunto da vida pessoal
 // orc: orçamento do ano, à espera da proposta da diretoria
-const exige = i => i.k==='ev'||i.k==='pat'||i.k==='vd'||i.k==='orc';
+const exige = i => i.k==='ev'||i.k==='pat'||i.k==='vd'||i.k==='orc'||i.k==='ct'&&rvPend(i).length>0;
 const pendente = () => G.inbox.find(exige);
 
 // ---------- avanço do mês ----------
@@ -3977,7 +3980,7 @@ function ofertas() {
   // quem é melhor que o nível de todos os clubes interessa aos mais fortes
   const topo=G.clubs.filter((c,i)=>i!==G.me).map(c=>c.q).sort((a,b)=>b-a)[3]; let n=0;
   shuffle(eu().pl.slice()).forEach(p=>{
-    if (n>=(rf?7:4)||p.x||p.emp||p.vai||(p.nv!==undefined&&T()-p.nv<6)) return;
+    if (n>=(rf?7:4)||p.x||p.emp||p.vai||p.l===2||(p.nv!==undefined&&T()-p.nv<6)) return;
     if (R()>(p.l?rf?.75:.62:rf&&p.qs?.45:aperto&&p.s>corte?.3:p.f>eu().q+3?.09:.012)) return;
     const nivel=Math.min(p.f-1,topo), perto=G.clubs.map((c,i)=>i).filter(i=>i!==G.me&&Math.abs(G.clubs[i].q-nivel)<8); if (!perto.length) return;
     // só oferece quem tem porte para pagar: até seis folhas; craque caro demais fica com os dois mais ricos
@@ -4012,7 +4015,7 @@ function inicioH(p, c) {
 const ultH = p => { const h=G.hj[p.i]; return h&&h[h.length-1][0]; };
 // anota a chegada de p ao clube c. org: de onde ele vem, quando o jogo ainda não o acompanhava
 function passou(p, c, k, v, org) {
-  if (!_on.has(G)) acompanha(); const o=_on.get(G), a=ultH(p); let de=o.get(p.i); if (de===undefined) de=a===undefined?org:a; if (de===undefined&&c===-1) o.set(p.i,de=c); if (de===c) return;
+  if (!_on.has(G)) acompanha(); const o=_on.get(G), a=ultH(p); let de=o.get(p.i); if (de===undefined) de=a===undefined?org:a; if (de===undefined&&c===-1) o.set(p.i,de=c); if (de===c) return; if (p.rv) pagaRevenda(p,c,k,v);
   const h=G.hj[p.i]||(G.hj[p.i]=[inicioH(p,de)]), u=h[h.length-1], z=h[h.length-2]; if (u[2]==='e'&&z&&z[0]===c&&k!=='v') k='r';
   h.push(v?[c,T(),k,v]:[c,T(),k]); if (h.length>MAX_H) h.shift(); o.set(p.i,c);
 }
@@ -4743,12 +4746,13 @@ function novaOfertaF(p, k, alt) {
   const nv=CF[k][2], m=p.c-T(), v=Math.min(TETO_F[nv]*.95,valor(p)*(alt?.72+R()*.4:AJF.preco[0]+R()*AJF.preco[1]+(nv-3)*.05)*(p.l?.88:1)*(m<=6?.5:m<=12?.75:1)), r=R(), vo=vontadeF(p,k); if (vo<30) return null;
   if (v>=multaF(p)&&vo>=45&&p.a>=18) return {k:'mxp',pid:p.i,cf:k,v:multaF(p),vo};
   const it={k:'ofe',pid:p.i,cf:k,vo,sl:salF(p,k)};
+  if (p.l===2) return p.a>=20&&m>=14&&!p.fz?Object.assign(it,{tp:'em',v:arr2(valor(p)*.06),op:R()<.25?0:arr2(v*1.1)}):null;
   if (r<(alt?.3:.13)&&p.a>=20&&p.a<=(alt?30:26)&&nv<=4&&!p.fz&&m>=14) Object.assign(it,{tp:'em',v:arr2(valor(p)*.06),op:arr2(v*1.05)});
   else if (r<.42) Object.assign(it,{tp:'pa',v:arr2(v*1.08)}); else if (r<.62) Object.assign(it,{tp:'bo',v:arr2(v*.88),bo:arr2(v*.28)}); else if (r<.76) Object.assign(it,{tp:'fu',v:arr2(v*.92),fu:pick([.1,.15,.2])}); else Object.assign(it,{tp:'av',v:arr2(v)});
   return it;
 }
 // valor cheio de uma proposta: no empréstimo vale a opção de compra; com metas, metade do bônus
-const alvoF = it => it.tp==='em'?it.op:it.tp==='bo'?arr2(it.v+it.bo*.5):it.v;
+const alvoF = it => it.tp==='em'?it.op||it.v:it.tp==='bo'?arr2(it.v+it.bo*.5):it.v;
 function ofertasF() {
   let n=G.inbox.filter(x=>x.k==='ofe').length; const M=AJF.ofMes[G.mes]; if (!M) return;
   shuffle(eu().pl.slice()).forEach(p=>{
@@ -4764,7 +4768,7 @@ const tiraF = p => { somaH(p); eu().pl=eu().pl.filter(x=>x!==p); G.inbox=G.inbox
 // força sem o desconto da adaptação
 const semAd = p => p.ad?Math.min(Math.max(p.t,p.f),p.f+p.ad[0]):p.f;
 // quem deixa o clube perde as marcas do mercado de fora
-function limpaF(p) { p.f=semAd(p); ['ad','af','fz','pv','mx','vai','emp','so','fq'].forEach(k=>delete p[k]); return p; }
+function limpaF(p) { p.f=semAd(p); ['ad','af','fz','pv','mx','vai','emp','so','fq','rn','ra'].forEach(k=>delete p[k]); return p; }
 // o vendido entra na lista de fora e um dia pode voltar
 function vaiFora(p, k, i) { const x={i:p.i,n:p.n,p:p.p,a:p.a,f:semAd(p),t:p.t,cf:k,na:p.na||'BRA',ti:notaF(p)>PISO_F[CF[k][2]]+5?0:1,c:T()+ri(30,54),vb:typeof i==='string'?i:codF(i)}; x.s=salF(x,k); G.ext.l.push(x); return x; }
 const ehCraque = p => time(G.me).xi.slice().sort((a,b)=>b.f-a.f).slice(0,3).includes(p);
@@ -4776,7 +4780,7 @@ function pagaMulta(it) {
 // fecha a venda de uma proposta de fora; at: preço menor, quando o clube reabre a conversa
 function venderF(it) {
   const p=meuJog(it.pid); if (!p) return ''; const c=contaF(it,p), cr=ehCraque(p), ao=artF('ao',it.cf);
-  if (it.tp==='em') { mov('Empréstimo: '+p.n,c.hoje); tiraF(p); passou(p,'F'+it.cf,'e'); G.ext.out.push({p,cf:it.cf,t:T()+12,op:it.op}); noticia(p.n+' foi emprestado '+ao+' por um ano.'); return p.n+' vai por empréstimo '+ao+' até '+mesF(T()+12)+'.'; }
+  if (it.tp==='em') { mov('Empréstimo: '+p.n,c.hoje); tiraF(p); passou(p,'F'+it.cf,'e'); G.ext.out.push({p,cf:it.cf,t:T()+12,op:it.op,ob:it.ob}); noticia(p.n+' foi emprestado '+ao+' por um ano.'); return p.n+' vai por empréstimo '+ao+' até '+mesF(T()+12)+'.'; }
   mov('Venda: '+p.n,c.hoje); if (orcVale()) G.orc.ex.vd+=c.hoje;
   const t0=c.men?c.dep[0][0]:T(); // metas e revenda contam de quando ele se apresenta lá
   if (it.tp==='bo') G.ext.fu.push({t:t0+ri(10,22),n:p.n,k:'bo',v:arr2(it.bo*c.liq),cf:it.cf});
@@ -4785,7 +4789,6 @@ function venderF(it) {
   c.dep.forEach(([t,v])=>G.ext.rc.push({t,v,n:p.n,cf:it.cf})); tiraF(p); vaiFora(p,it.cf,G.me); passou(p,'F'+it.cf,'v',it.v);
   if (cr) { G.to=clamp(G.to-6,0,100); G.ve=clamp(G.ve-4,0,100); } noticia(p.n+' foi vendido '+ao+' por '+fm(it.v)+'.'); return p.n+' foi vendido '+ao+'.';
 }
-function pedirMaisF(it) { const p=meuJog(it.pid); if (it.ped||R()>.55) { G.inbox=G.inbox.filter(x=>x!==it); let t=artF('O',it.cf)+' desistiu de '+p.n+'.'; if (it.vo>=65) t+=' '+magoa(p,it); return t; } it.v=arr2(it.v*1.13); if (it.op) it.op=arr2(it.op*1.1); it.ped=1; if (p.pv&&it.tp!=='em'&&alvoF(it)>=p.pv.v*.95) it.pv=1; return artF('O',it.cf)+' melhorou a proposta para '+fm(it.v)+'.'; }
 const aumentoF = (p, it) => arr2(Math.max(p.s*1.25,Math.min(salJusto(p)*1.35,(it.sl||salF(p,it.cf))*.6)));
 // recusa. md: '' só recusa; 'a' oferece aumento; 'p' promete vender na próxima janela
 function recusarF(it, md) {
@@ -4856,7 +4859,7 @@ const cabeM = c => folhaM(c)/25*2.6; // salário que cabe por lá: até umas dua
 const papelM = (p, i) => { const c=G.clubs[i], n=c.pl.filter(x=>x.p===p.p&&x.f>=p.f).length; return n<[1,4,3,3][p.p]?p.f>=c.q+4?0:1:2; };
 function buscaM(p) {
   const o={}, d=eu().d, põe=(k,i)=>(o[k]=o[k]||[]).push(i);
-  G.clubs.forEach((c,i)=>{ const g=p.f-c.q; if (i===G.me||g<-4||g>10) return; const mv=moveu(i);
+  G.clubs.forEach((c,i)=>{ const g=p.f-c.q; if (i===G.me||g<-4||g>10) return; const mv=moveu(i); if (p.l===2&&c.d<3) return põe('i',i);
     if (c.d===3) { if (g>=-2&&g<=7) põe('v',i); } else if (mv<0) põe('c',i); else if (mv>0) põe('s',i); else if (c.d>d||c.q<eu().q-5) põe('i',i); });
   if (p.f<58) { pequenos(); const u=ufDe(G.me); Object.keys(LISTA_E).forEach(x=>LISTA_E[x].forEach((_,k)=>{ const c=G.clubs[x+k], g=p.f-c.q; if (g>=-3&&g<=9&&(x===u||ruido(p.n+x+k)>.6)) põe('e',x+k); })); }
   const l=Object.keys(o); if (!l.length) return null; let s=R()*l.reduce((a,x)=>a+AJM.pesos[x],0), t=l[0]; for (const x of l) if ((s-=AJM.pesos[x])<=0) { t=x; break; } return {i:pick(o[t]),t};
@@ -4864,7 +4867,8 @@ function buscaM(p) {
 // a oferta sai do bolso de quem compra: à vista, em parcelas, por empréstimo com salário dividido ou sem taxa
 function propostaM(p, b) {
   const c=G.clubs[b.i], v=valor(p), m=p.c-T(), fo=folhaM(c), cabe=cabeM(c), bolso=fo*({c:1,s:1.4,i:1.1,v:1.6,e:.8}[b.t]), alvo=v*(.62+R()*.38)*(m<=6?.5:m<=12?.75:1), it={k:'of',pid:p.i,c:b.i,ti:b.t}, paga=p.s<=cabe*1.3;
-  const emp=()=>{ const t=(G.ano+1-ANO0)*12, sp=clamp(Math.round(cabe/p.s*10)/10,.3,1); return p.c<=t||t-T()<4||p.a>22&&v>bolso*4?null:Object.assign(it,{tp:'em',v:sp===1&&R()<.5?arr2(v*.04):0,op:arr2(v*(.85+R()*.25)),sp,t}); };
+  const emp=()=>{ const t=(G.ano+1-ANO0)*12, sp=clamp(Math.round(cabe/p.s*10)/10,.3,1); return p.c<=t||t-T()<4||p.a>22&&v>bolso*4&&p.l!==2?null:Object.assign(it,{tp:'em',v:sp===1&&R()<.5?arr2(v*.04):0,op:R()<(p.a<=21?.45:.2)?0:arr2(v*(.85+R()*.25)),sp,t}); };
+  if (p.l===2) return emp();
   if (p.a<=22&&p.f<eu().q&&R()<.65) { const e=emp(); if (e) return e; }
   if ((p.a>=34||p.a>=31&&m<=12)&&p.s<=cabe*2&&R()<.6) return Object.assign(it,{tp:'gr',v:0});
   if (paga&&alvo<=bolso) return Object.assign(it,{tp:'av',v:arr2(alvo)});
@@ -4874,8 +4878,8 @@ function propostaM(p, b) {
 function ofertasM() {
   if (!janela()) return; const xi=time(G.me).xi.slice(); _rt={}; let n=0, mesa=G.inbox.filter(x=>x.k==='of'||x.k==='ofe').length;
   shuffle(eu().pl.slice()).forEach(p=>{
-    if (n>=AJM.max||mesa+n>=5||p.x>2||p.emp||p.vai||p.fz||p.a<19||p.f>eu().q||p.nv!==undefined&&T()-p.nv<6||G.inbox.some(x=>x.pid===p.i)) return;
-    if (R()>AJM.of*(xi.includes(p)?.35:1)*(p.l?3.2:1)*(p.c-T()<=12?1.4:1)) return;
+    if (n>=AJM.max||mesa+n>=5||p.x>2||p.emp||p.vai||p.fz||p.l!==2&&(p.a<19||p.f>eu().q)||p.nv!==undefined&&T()-p.nv<6||G.inbox.some(x=>x.pid===p.i)) return;
+    if (R()>(p.l===2?.55:0)+AJM.of*(xi.includes(p)?.35:1)*(p.l?3.2:1)*(p.c-T()<=12?1.4:1)) return;
     const b=buscaM(p), it=b&&propostaM(p,b); if (it) { n++; G.inbox.push(it); }
   });
 }
@@ -4887,19 +4891,64 @@ function ficaEm(i, p) {
 const hojeM = it => it.tp==='pa'?arr2(it.v*.4):it.v, depM = it => it.tp==='pa'?[6,12].map(x=>[T()+x,arr2(it.v*.3)]):[];
 function venderM(it, p) {
   const c=G.clubs[it.c], cr=ehCraque(p), ao=comArt('ao',c.n), h=hojeM(it);
-  if (it.tp==='em') { if (h) mov('Empréstimo: '+p.n,h); tiraF(p); passou(p,it.c,'e'); delete p.qs; p.l=0; G.ext.out.push({p,c:it.c,t:it.t,op:it.op,sp:it.sp}); noticia(p.n+' vai '+ao+' por empréstimo até '+mesF(it.t)+'.'); return; }
+  if (it.tp==='em') { if (h) mov('Empréstimo: '+p.n,h); tiraF(p); passou(p,it.c,'e'); delete p.qs; p.l=0; G.ext.out.push({p,c:it.c,t:it.t,op:it.op,sp:it.sp,ob:it.ob}); noticia(p.n+' vai '+ao+' por empréstimo até '+mesF(it.t)+'.'); return; }
   if (h) { mov('Venda: '+p.n,h); if (orcVale()) G.orc.ex.vd+=h; } depM(it).forEach(([t,v])=>G.ext.rc.push({t,v,n:p.n,c:it.c}));
-  tiraF(p); passou(p,it.c,it.tp==='gr'?'l':'v',it.v); ficaEm(it.c,p); if (cr) { G.to=clamp(G.to-6,0,100); G.ve=clamp(G.ve-4,0,100); }
+  tiraF(p); passou(p,it.c,it.tp==='gr'?'l':'v',it.v); ficaEm(it.c,p); if (it.rv) p.rv=[it.rv,G.me]; if (cr) { G.to=clamp(G.to-6,0,100); G.ve=clamp(G.ve-4,0,100); }
   noticia(it.tp==='gr'?p.n+' foi liberado sem custo e fechou com '+comArt('o',c.n)+'.':p.n+' foi vendido '+ao+' por '+fm(it.v)+'.');
-}
-function pedirMaisM(it, p) {
-  const O=comArt('O',G.clubs[it.c].n); if (it.ped||it.tp==='gr'||it.tp==='em'&&it.sp>=1&&!it.v||R()>.5) { G.inbox=G.inbox.filter(x=>x!==it); return O+' desistiu de '+p.n+'.'; } it.ped=1;
-  if (it.tp==='em'&&it.sp<1) { it.sp=Math.min(1,Math.round(it.sp*10+2)/10); return O+' aceitou pagar '+Math.round(it.sp*100)+'% do salário de '+p.n+'.'; }
-  it.v=arr2(it.v*1.12); return O+' subiu a proposta para '+fm(it.v)+'.';
 }
 // fim do empréstimo a um clube daqui: verdadeiro quando o clube compra
 function fimEmpM(x) {
-  const p=x.p, c=G.clubs[x.c]; if (!c||x.c===G.me||R()>=(c.pq?.12:p.f>=c.q?.3:.12)) return false; const v=arr2(x.op); mov('Venda: '+p.n,v); if (orcVale()) G.orc.ex.vd+=v; compraH(p,v); ficaEm(x.c,p); noticia(comArt('O',c.n)+' comprou '+p.n+' em definitivo por '+fm(v)+'.','bom'); return true;
+  const p=x.p, c=G.clubs[x.c]; if (!c||x.c===G.me||!x.op||!x.ob&&R()>=(c.pq?.12:p.f>=c.q?.3:.12)) return false; const v=arr2(x.op); mov('Venda: '+p.n,v); if (orcVale()) G.orc.ex.vd+=v; compraH(p,v); ficaEm(x.c,p); noticia(comArt('O',c.n)+' comprou '+p.n+' em definitivo por '+fm(v)+'.','bom'); compraFim(x,v,v); return true;
+}
+
+// ---------- negociar a proposta ----------
+// Um pedido por proposta. O clube aceita, mantém o que ofereceu ou desiste. ch: chance de aceitar; f: o que muda na proposta
+const revendaBR = .15; // parte da próxima venda, quando o comprador é daqui
+function pedidosN(it, p) {
+  const F=it.k==='ofe', em=it.tp==='em', V=valor(p), c=F?null:G.clubs[it.c], bolso=F?1/0:folhaM(c)*2.6, m=p.c-T(), l=[], ate=mesF(em&&!F?it.t:T()+12);
+  const põe=(k,ch,t,x,b,f)=>l.push({k,ch:clamp(ch,.05,.75),t,x,b,f}), caro=v=>v<V*.9?.1:v>V*1.15?-.15:0;
+  if (it.ped||it.tp==='gr') return l;
+  if (em) {
+    if (it.op&&!it.ob) {
+      const o=arr2(it.op*1.25), b=arr2(it.op*.9);
+      põe('so',(F?.38:.5)+(p.a<=21?.08:0),'Tirar a opção de compra','Ele volta com certeza em '+ate+'. Se quiserem ficar com ele, mandam proposta, e você decide.','Sem opção',()=>{ it.op=0; });
+      põe('op',.45+caro(it.op),'Subir o preço da opção','Se usarem a opção, pagam '+fm(o)+' em vez de '+fm(it.op)+'.','+'+fm(arr2(o-it.op)),()=>{ it.op=o; });
+      põe('ob',(b>bolso?.08:.26)+caro(it.op),'Trocar por compra obrigatória','No fim do empréstimo, eles têm de comprar por '+fm(b)+'. A venda fica garantida.',fm(b),()=>{ it.ob=1; it.op=b; });
+    } else if (!it.op) { const o=arr2(V*1.1); põe('co',.6,'Incluir opção de compra','Eles poderão comprar por '+fm(o)+' no fim. Se quiserem, você não pode recusar.',fm(o),()=>{ it.op=o; }); }
+    if (it.sp<1) { const s=Math.min(1,Math.round(it.sp*10+2)/10); põe('sal',.5,'Eles pagarem mais do salário','De '+Math.round(it.sp*100)+'% para '+Math.round(s*100)+'%. A sua parte cai para '+fm(arr2(p.s*(1-s)))+' por mês.','+'+fm(arr2(p.s*(s-it.sp))),()=>{ it.sp=s; }); }
+    else { const v=arr2(it.v?it.v*1.4:V*.04); põe('tx',.42,it.v?'Aumentar a taxa':'Cobrar uma taxa','Eles pagam '+fm(v)+' agora pelo empréstimo.',(it.v?'+':'')+fm(arr2(v-it.v)),()=>{ it.v=v; }); }
+    const v=arr2(V*.88); põe('vd',v>bolso?.06:.28,'Só vender em definitivo','Eles compram agora por '+fm(v)+(!F&&v>bolso/2.6?', em três parcelas':', à vista')+', sem empréstimo.',fm(v),()=>{ it.tp=!F&&v>bolso/2.6?'pa':'av'; it.v=v; ['op','ob','sp','t'].forEach(k=>delete it[k]); });
+    return l;
+  }
+  const mv=arr2(it.v*(F?1.13:1.15)); põe('mais',.45+caro(it.v),'Mais dinheiro','A proposta vai de '+fm(it.v)+' para '+fm(mv)+'.','+'+fm(arr2(mv-it.v)),()=>{ it.v=mv; if (it.bo) it.bo=arr2(it.bo*1.1); });
+  if (it.tp==='pa'&&p.a>=18) { const v=arr2(it.v*.95); põe('vi',.4,'Receber tudo à vista','O valor cai 5%, para '+fm(v)+', e entra inteiro hoje.',fm(v),()=>{ it.tp='av'; it.v=v; }); }
+  if (it.tp==='bo') { const v=arr2(it.v+it.bo*.55); põe('bf',.36,'Trocar o bônus por valor fixo','Você recebe '+fm(v)+' garantidos, sem depender de metas.','+'+fm(arr2(v-it.v)),()=>{ it.tp='av'; it.v=v; delete it.bo; }); }
+  if (F?it.tp==='av':!it.rv&&!c.pq) { const v=arr2(it.v*.95); põe('rv',.45,'Ficar com parte da revenda','O valor cai 5%, para '+fm(v)+', e o clube recebe '+Math.round(revendaBR*100)+'% se ele for vendido de novo.',Math.round(revendaBR*100)+'%',()=>{ it.v=v; if (F) { it.tp='fu'; it.fu=revendaBR; } else it.rv=revendaBR; }); }
+  const t=(G.ano+1-ANO0)*12, cabe=!p.fz&&(F?p.a>=20&&m>=14:p.c>t&&t-T()>=4);
+  if (cabe) { const s=F?1:clamp(Math.round(cabeM(c)/p.s*10)/10,.3,1), v=F?arr2(V*.06):s===1?arr2(V*.04):0, o=it.v; põe('em',.45,'Emprestar com opção de compra','Ele vai até '+mesF(F?T()+12:t)+(v?', com taxa de '+fm(v):', com '+Math.round(s*100)+'% do salário pago por eles')+'. Podem comprar por '+fm(o)+'.',v?fm(v):Math.round(s*100)+'%',()=>{ it.tp='em'; it.op=o; it.v=v; if (!F) { it.sp=s; it.t=t; } ['fu','rv','bo'].forEach(k=>delete it[k]); }); }
+  return l;
+}
+// 1 aceitou, 0 manteve, -1 desistiu
+function negociaN(it, k) {
+  const p=meuJog(it.pid), q=p&&pedidosN(it,p).find(x=>x.k===k); if (!q) return {r:0,t:'Essa proposta não muda mais.'};
+  const O=ondeO(it,'O'), r=R(); it.ped=1;
+  if (r<q.ch) { q.f(); if (it.k==='ofe'&&p.pv&&it.tp!=='em'&&alvoF(it)>=p.pv.v*.95) it.pv=1; return {r:1,t:O+' aceitou: '+NG_OK[q.k](it)+'.'}; }
+  if (r<q.ch+(1-q.ch)*.5) return {r:0,t:O+' não aceitou o pedido, mas mantém a proposta.'};
+  G.inbox=G.inbox.filter(x=>x!==it); return {r:-1,t:O+' desistiu de '+p.n+'.'+(it.k==='ofe'&&it.vo>=65?' '+magoa(p,it):'')};
+}
+const NG_OK = {so:()=>'empréstimo sem opção de compra',op:it=>'a opção de compra agora é de '+fm(it.op),ob:it=>'compra obrigatória por '+fm(it.op),co:it=>'opção de compra de '+fm(it.op),sal:it=>'paga '+Math.round(it.sp*100)+'% do salário',tx:it=>'taxa de '+fm(it.v),vd:it=>'compra em definitivo por '+fm(it.v),mais:it=>'a proposta subiu para '+fm(it.v),vi:it=>fm(it.v)+' à vista',bf:it=>fm(it.v)+' garantidos',rv:it=>fm(it.v)+' e '+Math.round((it.fu||it.rv)*100)+'% da revenda',em:it=>'empréstimo com opção de compra de '+fm(it.op)};
+// o clube revendeu quem saiu daqui com essa condição. rv: [parte, clube que tem direito]
+function pagaRevenda(p, c, k, v) {
+  const [pc,dono]=p.rv; delete p.rv; if (dono!==G.me||c===G.me||k!=='v'||!v||G.fora) return;
+  const x=arr2(v*pc); if (x<1) return; mov('Parte da revenda: '+p.n,x); if (orcVale()) G.orc.ex.vd+=x; noticia(p.n+' foi revendido por '+fm(v)+', e o clube recebe '+fm(x)+', '+Math.round(pc*100)+'% do valor.','bom');
+}
+// fim do empréstimo: o clube compra pelo que está no contrato, ou ele volta e pode chegar uma proposta comum
+function compraFim(x, v, li) { const p=x.p; if (!G.fora) G.inbox.push({k:'mxp',pid:p.i,n:p.n,p:p.p,a:p.a,c:x.c,cf:x.cf,v,li,op:x.ob?2:1}); }
+function propostaVolta(x) {
+  const p=x.p; if (G.fora||p.a<18||p.c-T()<7) return; const F=x.c===undefined, c=F?null:G.clubs[x.c]; if (!F&&(!c||x.c===G.me)||F&&!abreF(x.cf)) return;
+  if (R()>(x.op?.25:F?.35:p.f>=c.q-1?.4:.15)) return; const v=arr2(x.op?Math.min(x.op*(.6+R()*.22),valor(p)):valor(p)*(.72+R()*.3));
+  if (F) { if (v<=TETO_F[CF[x.cf][2]]) G.inbox.push({k:'ofe',pid:p.i,cf:x.cf,vo:Math.max(45,vontadeF(p,x.cf)),sl:salF(p,x.cf),tp:'av',v,vl:1}); return; }
+  const b=folhaM(c); if (v<=b*3) G.inbox.push({k:'of',pid:p.i,c:x.c,ti:'e',tp:v<=b*1.2?'av':'pa',v,vl:1});
 }
 
 // ---------- contratar com pouco dinheiro ----------
@@ -4995,7 +5044,7 @@ function andarFora() {
   X.rc=X.rc.filter(x=>{ if (x.t>t) return true; mov('Parcela da venda: '+x.n,x.v); if (orcVale()) G.orc.ex.vd+=x.v; noticia(ondeO(x,'O')+' pagou '+fm(x.v)+', parcela da venda de '+x.n+'.','bom'); return false; });
   X.pg=X.pg.filter(x=>{ if (x.t>t) return true; mov('Parcela da compra: '+x.n,-x.v); noticia('O clube pagou '+fm(x.v)+' '+ondeO(x,'ao')+', parcela da compra de '+x.n+'.'); return false; });
   X.fu=X.fu.filter(x=>{ if (x.t>t) return true; if (R()<(x.k==='bo'?.55:.5)) { const v=x.k==='bo'?x.v:arr2(x.v*(.8+R()*1.3)*x.pc); if (v>=20) { mov((x.k==='bo'?'Bônus da venda: ':x.k==='so'?'Parte de formador: ':'Parte da revenda: ')+x.n,v); noticia(x.k==='bo'?x.n+' cumpriu as metas, e o clube recebe '+fm(v)+' de bônus.':x.n+' foi revendido, e o clube recebe '+fm(v)+(x.k==='so'?' como formador.':'.'),'bom'); } } return false; });
-  X.out=X.out.filter(x=>{ if (x.t>t) return true; const p=x.p; if (x.c!==undefined&&fimEmpM(x)) return false; if (x.c===undefined&&R()<.45) { const v=arr2(x.op*(1-COM_F-solidF(p))); mov('Venda: '+p.n,v); if (orcVale()) G.orc.ex.vd+=v; compraH(p,x.op); vaiFora(p,x.cf,G.me); noticia(artF('O',x.cf)+' comprou '+p.n+' em definitivo por '+fm(x.op)+'.','bom'); } else { p.f=Math.min(p.t,p.f+ri(0,2)); Object.assign(p,{m:65,g:0,j:0,x:0,l:0,z:0,nv:t}); delete p.gc; delete p.je; p.c=Math.max(p.c,t+6); passou(p,G.me,'r'); eu().pl.push(p); noticia(p.n+' voltou do empréstimo '+ondeO(x,'ao')+'.'); } return false; });
+  X.out=X.out.filter(x=>{ if (x.t>t) return true; const p=x.p; if (x.c!==undefined&&fimEmpM(x)) return false; if (x.c===undefined&&x.op&&(x.ob||R()<.45)) { const v=arr2(x.op*(1-COM_F-solidF(p))); mov('Venda: '+p.n,v); if (orcVale()) G.orc.ex.vd+=v; compraH(p,x.op); vaiFora(p,x.cf,G.me); noticia(artF('O',x.cf)+' comprou '+p.n+' em definitivo por '+fm(x.op)+'.','bom'); compraFim(x,x.op,v); } else { p.f=Math.min(p.t,p.f+ri(0,2)); Object.assign(p,{m:65,g:0,j:0,x:0,l:0,z:0,nv:t}); delete p.gc; delete p.je; p.c=Math.max(p.c,t+6); passou(p,G.me,'r'); eu().pl.push(p); noticia(p.n+' voltou do empréstimo '+ondeO(x,'ao')+'.'); propostaVolta(x); } return false; });
   X.vem=X.vem.filter(x=>{ if (x.t>t) return true; if (eu().pl.length>=34) { x.t=abreAqui(t+1); return true; } passou(x.p,G.me,'l',0,'F'+x.p.cf); chegaF(x.p,x.s,x.anos,null,.55); return false; });
   eu().pl.slice().forEach(p=>{
     if (p.ad&&p.ad[1]<=t) { p.f=semAd(p); delete p.ad; } if (p.af&&p.af<=t) delete p.af;
@@ -7101,7 +7150,7 @@ const moralMedia = () => eu().pl.reduce((s,p)=>s+p.m,0)/eu().pl.length;
 // ---------- pedidos ----------
 // w: quem pede. x: o texto. o: respostas, como nos dilemas. sr: a resposta que vale se ninguém responder. cu: custo escrito à mão, quando a conta não é a dos dilemas
 const PED = {
- pd_renova:{w:'fut',t:'Renovação de contrato',sr:2,vale:p=>p.c-T()<=9&&!p.emp&&!p.vai,p:()=>{ const p=vencendo(9).filter(p=>p.a<=33&&p.f>=mediaMinha()-3&&!(p.z>T())&&!p.qs&&pedeRenova(p)<=p.s*1.6)[0]; return p&&{pid:p.i,w:pedeRenova(p)}; },
+ pd_renova:{w:'fut',t:'Renovação de contrato',sr:2,vale:p=>p.c-T()<=9&&!p.emp&&!p.vai,p:()=>{ const p=!rvG().a&&vencendo(9).filter(p=>p.a<=33&&p.f>=mediaMinha()-3&&!(p.z>T())&&!p.qs&&pedeRenova(p)<=p.s*1.6)[0]; return p&&{pid:p.i,w:pedeRenova(p)}; },
   x:(p,it)=>'O contrato de '+p.n+' acaba em '+mesesN(p.c-T())+'. Tenho um acordo encaminhado: mais dois anos, com salário de '+fm(it.w)+' por mês. Hoje ele recebe '+fm(p.s)+'. Posso assinar?',
   cu:(p,it)=>[it.w>p.s?'+'+fm(it.w-p.s)+' por mês na folha':'A folha não sobe','Pode dar errado','Sem custo agora'],
   o:[['Autorizar a assinatura','',{fz:(it,p)=>{ p.w=0; p.s=it.w; p.c=Math.max(p.c,T())+24; p.m=clamp(p.m+8,0,100); return {t:p.n+' renovou por dois anos, com salário de '+fm(it.w)+' por mês.'}; }}],
@@ -7311,7 +7360,7 @@ function recadosMes() {
   // na posse, o caixa e os apoios ficam iguais aos da ficha do clube
   const posse=!G.mes&&G.ano===ANO0, n=1+(R()<.45?1:0), dito=new Set(), naFrente=(l,o,c)=>{ const f=l.filter(k=>o[k].pr&&R()<c); return f.concat(l.filter(k=>!f.includes(k))); }; naFrente(shuffle(Object.keys(INF).filter(k=>descansou(k,INF[k])&&(!INF[k].e||!posse))),INF,.55).forEach(k=>{ const x=INF[k]; if (q.rec.length>=n||dito.has(x.w)) return; const d=dadosDe(x); if (!d) return; dito.add(x.w); q.us[k]=T(); const t=x.x(d); q.rec.push({w:x.w,t:quemCobra(t),ef:aplicaInf(x,d)}); });
   if (R()<(posse?.3:.62)) for (const k of naFrente(shuffle(Object.keys(PED).filter(k=>k!=='df_contrata'&&descansou(k,PED[k]))),PED,.5)) { const d=dadosDe(PED[k]); if (!d||dito.has(PED[k].w)&&R()<.7) continue; q.us[k]=T(); G.inbox.push({k:'ped',id:k,...d}); break; }
-  if (!posse) dfMes(); _rt={};
+  if (!posse) dfMes(); rvMes(posse); _rt={};
 }
 // reforço prometido ao técnico: chegou alguém para a posição, ou a janela fechou sem ninguém
 function cobrarReforco() {
@@ -7323,6 +7372,64 @@ function cobrarReforco() {
 // o pedido perde o sentido quando o jogador saiu ou o assunto já foi resolvido na ficha dele
 const pedValido = it => { const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid); return (!it.pid||!!p)&&(!e.vale||e.vale(p,it)); };
 function semResposta() { G.inbox.filter(i=>i.k==='ped'&&pedValido(i)).forEach(it=>{ if (it.id==='df_contrata') { dirF().nao[it.jid]=T(); return; } const e=EV[it.id], l=e.o[e.sr][0]; const r=decidir(it,e.sr); noticia(e.t+': sem a sua resposta, valeu “'+(typeof l==='function'?l(it):l)+'”. '+r.t); }); }
+// ---------- renovação de contratos ----------
+// G.rnv: {a: 1 o diretor de futebol renova sozinho, 0 você decide cada um, vi: a carta de quem já saiu foi mostrada}
+// p.rn: você decidiu não renovar o contrato que acaba nesse mês. p.ra: você deixou para decidir depois
+const RV_MES = 8, RV_AVISO = 6; // quando o diretor começa a renovar e quando a sua resposta passa a ser pedida
+const rvG = () => G.rnv||(G.rnv={a:1});
+const rvAnos = p => p.a<=24?3:p.a<=30?2:1, rvUlt = p => p.c-T()<=1;
+const rvLivre = p => !p.emp&&!p.vai;
+// faz falta ao time, é promessa ou ainda rende uma venda
+function rvUtil(p, xi) { return xi.includes(p)||p.f>=mediaMinha()-3||p.a<=23&&p.t>=mediaMinha()||valor(p)>=pedeRenova(p)*10; }
+function rvCabe(p) { const d=pedeRenova(p)-p.s; return d<=p.s*.08||d<=dfLimite().sal; }
+// por que o diretor não renova por conta própria; vazio quando ele renova
+function rvTrava(p, xi) {
+  if (p.qs) return 'Ele pediu para sair do clube.';
+  if (p.a>=34) return 'Tem '+p.a+' anos. Eu não renovaria.';
+  if (!rvUtil(p,xi)) return 'É reserva e vale pouco no mercado. Eu deixaria sair.';
+  const w=pedeRenova(p); if (w>p.s*1.6) return 'Pede '+Math.round((w/p.s-1)*100)+'% a mais do que ganha hoje.';
+  if (!rvCabe(p)) return orcAprovado()?'O aumento passa do teto da folha.':'O aumento pesa demais na folha.';
+  return '';
+}
+// quem ainda espera a sua resposta nesta carta. Sai da lista quem renovou, foi negociado ou já teve resposta
+const rvPend = it => it.l.map(meuJog).filter(p=>p&&rvLivre(p)&&p.c-T()<=RV_AVISO&&p.rn!==p.c&&(rvUlt(p)||p.ra!==p.c));
+// no começo do mês: o diretor renova quem ele pode, e o resto vai para a sua mesa. so: só monta a carta, sem renovar ninguém
+function rvMes(so) {
+  const g=rvG(), xi=titulares(), l=eu().pl.filter(p=>rvLivre(p)&&p.c-T()<=RV_MES).sort((a,b)=>b.f-a.f), ok=[]; let dif=0;
+  if (g.a&&!so) l.forEach(p=>{ if (p.rn===p.c||p.z>T()&&!rvUlt(p)||rvTrava(p,xi)) return; const s=p.s; renovar(p.i,rvAnos(p)); dif+=p.s-s; ok.push(p); });
+  if (ok.length) garanteEquipe().rec.push({w:'fut',t:(ok.length>1?'Renovei '+ok.length+' contratos: ':'Renovei o contrato de ')+listaMax(ok.map(p=>p.n+' (até '+mesF(p.c-1)+')'),6)+'. '+(dif>0?'A folha sobe '+fm(dif)+' por mês.':dif<0?'A folha cai '+fm(-dif)+' por mês.':'A folha não muda.'),ef:[]});
+  const pd=l.filter(p=>!ok.includes(p)&&p.rn!==p.c&&(rvUlt(p)||p.c-T()<=RV_AVISO&&p.ra!==p.c&&rvUtil(p,xi)&&!(so&&g.a)));
+  G.inbox=G.inbox.filter(i=>i.k!=='ct'); if (pd.length) G.inbox.push({k:'ct',l:pd.map(p=>p.i)}); _rt={};
+}
+// resposta para um jogador: anos>0 renova, 0 deixa sair ou adia
+function rvDecide(p, anos) {
+  if (anos) { const t=renovar(p.i,anos); _rt={}; return t; }
+  if (rvUlt(p)) { p.rn=p.c; return p.n+' sai no fim do mês. Se mudar de ideia, renove pela ficha dele.'; }
+  p.ra=p.c; return 'Decisão adiada. A pergunta volta no último mês de contrato de '+p.n+'.';
+}
+// sim: 1 renova todos, 2 segue o diretor, 0 não renova ninguém
+function rvTudo(it, sim) {
+  const xi=titulares(), td=rvPend(it), l=sim===2?td.filter(p=>!rvTrava(p,xi)):td; if (sim===2) td.filter(p=>!l.includes(p)).forEach(p=>rvDecide(p,0)); l.forEach(p=>rvDecide(p,sim?rvAnos(p):0)); if (!l.length) return td.length?'Respostas anotadas. Ninguém foi renovado.':'Nenhum contrato esperando resposta.';
+  return sim?(l.length>1?l.length+' contratos renovados: '+listaMax(l.map(p=>p.n),4):l[0].n+' renovou')+'. A folha agora é de '+fm(folha())+' por mês.':l.length>1?'Respostas anotadas para '+l.length+' jogadores.':'Resposta anotada para '+l[0].n+'.';
+}
+// carreira de antes da renovação automática: quem saiu de graça nos últimos dois anos e ainda dá para trazer de volta
+function rvPerdidos() {
+  const l=[], resc=n=>G.fin.some(f=>(f.x||[]).some(x=>x[0]==='Rescisão: '+n)), nw=G.news.filter(n=>/termin(ou|aram) sem renovação/.test(n.t)).map(n=>n.t);
+  ondeEstao((p,c)=>{
+    if (c===G.me||typeof c!=='number'||p.a>=35||resc(p.n)) return; const h=(G.hj&&G.hj[p.i])||[], k=h.map(x=>x[0]).lastIndexOf(G.me);
+    if (k>=0?!(h[k+1]&&h[k+1][0]===-1&&T()-h[k+1][1]<=24):!(c===-1&&p.lv!==undefined&&nw.some(t=>t.includes(p.n)))) return;
+    if (c>=0) { const q=G.clubs[c]; if (q.pl.length<=18||q.pl.filter(x=>x.p===p.p).length<=MIN_M[p.p]) return; }
+    l.push([p,c]);
+  }); return l.sort((a,b)=>b[0].f-a[0].f).slice(0,16);
+}
+const rvSal = p => Math.max(2,arr2(salJusto(p)*clamp(nivelSal(eu()),.3,1)));
+function rvVolta(id) {
+  const x=rvPerdidos().find(x=>x[0].i===id); if (!x) return 'Ele não está mais disponível.'; if (eu().pl.length>=32) return 'O elenco já tem 32 jogadores. Venda ou libere alguém antes.';
+  const [p,c]=x; if (c<0) contrataLivre(p); else { G.clubs[c].pl=G.clubs[c].pl.filter(y=>y!==p); p.k=p.l=p.z=p.w=0; }
+  p.j=0; if (p.g) p.g0=p.g; p.x=p.x||0; p.m=65; p.s=rvSal(p); p.c=T()+24; p.nv=T(); passou(p,G.me,'l'); eu().pl.push(p); _rt={}; noticia(p.n+' está de volta ao clube, com contrato de dois anos.','bom'); return p.n+' voltou, com contrato até '+mesF(p.c-1)+' e salário de '+fm(p.s)+' por mês.';
+}
+// carreira que abre pela primeira vez com a renovação automática
+function rvAbre() { if (G.rnv) return; rvG(); rvMes(1); if (rvPerdidos().length) G.inbox.push({k:'rvr'}); }
 // ---------- reunião de diretoria: a situação de cada área, com os números do momento ----------
 function reuniao() {
   const l=[], põe=(w,st,t)=>l.push({w,st,t}), u=ultimos(5), s=setores().sort((a,b)=>a.d-b.d), jogou=eu().tb[1]+eu().tb[2]+eu().tb[3]>0, pv=previsao(), le=lesados(), vc=vencendo(6), r=receita(), mg=G.caixa/Math.max(1,pv.tg);
@@ -8705,7 +8812,7 @@ function entrada(g) {
   return g;
 }
 // carreira de antes do orçamento e da diretoria: cria o que falta. Se algo der errado, ela abre como estava
-function completa(n) { const s=JSON.stringify(n); try { G=n; _rt={}; garanteEst(); garanteFora(); garanteMun(); garanteConselho(1); if (!n.eq&&!n.fim&&!n.fora) recadosMes(); garanteHist(); acompanha(); return n; } catch(e) { return JSON.parse(s); } }
+function completa(n) { const s=JSON.stringify(n); try { G=n; _rt={}; garanteEst(); garanteFora(); garanteMun(); garanteConselho(1); if (!n.eq&&!n.fim&&!n.fora) recadosMes(); garanteHist(); acompanha(); if (!n.fim&&!n.fora) rvAbre(); return n; } catch(e) { return JSON.parse(s); } }
 async function ligarNuvem() {
   if (nuvem||ligando||semConta) return; const cl=window.claude, z=vez; if (!cl||!cl.use) { semConta=true; return; } ligando=true;
   try {
@@ -8961,15 +9068,15 @@ const ofLa=(p,k)=>{ const g=p.f-PISO_F[CF[k][2]]; return g>=5?'Chega para ser ti
 function ofItem(it, i) {
   if (it.k==='mxp') return ofMulta(it,i); const p=meuJog(it.pid); if (!p) return ''; if (it.k==='opc') return p.emp?ofOpcao(it,i,p):''; if (it.k==='fz') return ofForca(it,i,p);
   const c=contaF(it,p), em=it.tp==='em', d=ofDif(em?it.op:it.v,p), com=it.v*COM_F, sol=it.v*solidF(p), li=c.dep.length?[['Entra',ofQuando(c)]]:[];
-  if (em) li.push(['Depois',`Se comprarem até ${mesF(T()+12)}, entram ${elR(it.op*(1-COM_F-solidF(p)))} já com os descontos. Se não, ele volta.`]);
+  if (em) li.push(['Depois',ngDepois(it,T()+12,it.op*(1-COM_F-solidF(p)))]); if (it.vl) li.push(ngVolta);
   if (it.tp==='bo') li.push(['Bônus',`Até ${elR(it.bo*c.liq)} a mais, só se ele cumprir as metas lá.`]);
   if (it.tp==='fu') li.push(['Revenda',`O clube fica com ${Math.round(it.fu*100)}% do valor se ele for vendido de novo.`]);
   li.push(['Jogador',`${ofQuer(it.vo)}. Ganharia ${elR(it.sl)} por mês lá (estimativa), contra ${elR(p.s)} aqui.`],['Lá',ofLa(p,it.cf)]);
   if (c.men) li.push(['Saída',`Só em ${mesF(c.dep[0][0])}, quando ele já terá 18 anos. Até lá, joga pelo clube.`]);
   li.push(['Time',ofTime(p)],['Se recusar',it.pv?'<b class="ruim">Você prometeu vender por esse valor.</b> Ele para de treinar, e o vestiário perde a confiança.':ofSegura(it.vo)]);
   return ofCarta(it,p,`${esc(nmF(it.cf))} quer ${em?esc(p.n)+' emprestado':esc(p.n)}`,`Clube ${ofPais(it.cf)}. ${EL_POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.`,
-    em?[['Taxa por um ano',it.v,`Entram ${elR(c.hoje)} hoje, sem a comissão`],['Opção de compra',it.op,d]]:[[c.men?'Proposta, em duas partes':it.tp==='pa'?'Proposta, em 3 parcelas':it.tp==='bo'?'Proposta, mais bônus':it.tp==='fu'?'Proposta, mais revenda':'Proposta à vista',it.v,d],[c.dep.length?'Fica no clube':'Entra hoje',it.v*c.liq,`Descontados ${elR(com)} do empresário e ${elR(sol)} dos ${p.fb?'outros ':''}formadores`]],
-    li,`<p class="peq mut">Vale só neste mês, e sem resposta conta como recusa. ${it.ped?'O clube já melhorou o valor e não sobe mais.':'Se você pedir mais, o clube pode subir perto de 13% ou desistir.'}</p><div class="linha">${bt('ofVai',(em?'Emprestar por ':'Vender por ')+fm(it.v),`class="go" data-i="${i}"`)}${it.ped?'':bt('ofPede','Pedir mais',`data-i="${i}"`)}${bt('ofNao','Recusar',`data-i="${i}"`)}${bt('foClu','Ver o clube',`data-v="${it.cf}"`)}</div>`);
+    em?[['Taxa por um ano',it.v,`Entram ${elR(c.hoje)} hoje, sem a comissão`],ngOp(it,p)]:[[c.men?'Proposta, em duas partes':it.tp==='pa'?'Proposta, em 3 parcelas':it.tp==='bo'?'Proposta, mais bônus':it.tp==='fu'?'Proposta, mais revenda':'Proposta à vista',it.v,d],[c.dep.length?'Fica no clube':'Entra hoje',it.v*c.liq,`Descontados ${elR(com)} do empresário e ${elR(sol)} dos ${p.fb?'outros ':''}formadores`]],
+    li,`<p class="peq mut">Vale só neste mês, e sem resposta conta como recusa. ${it.ped?'Você já negociou esta proposta, e o clube não muda mais nada.':'Antes de responder, você pode negociar uma mudança.'}</p><div class="linha">${bt('ofVai',(em?'Emprestar por ':'Vender por ')+fm(it.v),`class="go" data-i="${i}"`)}${it.ped?'':bt('ngAbre','Negociar',`data-i="${i}"`)}${bt('ofNao','Recusar',`data-i="${i}"`)}${bt('foClu','Ver o clube',`data-v="${it.cf}"`)}</div>`);
 }
 // molde: título, dois números grandes, linhas de fato e botões
 const ofCarta=(it,p,t,sub,nums,li,pe)=>`<article class="carta ms-of of-it"><div class="linha of-top"><div class="cresce"><h3>${t}</h3><p class="peq mut">${sub}</p></div>${p?ofNota(p):''}</div>${ofFicha(p)}${nums?`<div class="of-num">${nums.map(([a,v,s])=>`<div><span>${a}</span><b>${fm(arr2(v))}</b><small>${s}</small></div>`).join('')}</div>`:''}${li?`<dl class="of-li">${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`:''}${pe}</article>`;
@@ -8991,6 +9098,10 @@ function ofTime(p) {
 }
 // a multa já foi paga: o jogador saiu, e a carta explica por quê
 function ofMulta(it, i) {
+  if (it.op) return ofCarta(it,null,`${esc(ondeO(it,'O'))} comprou ${esc(it.n)}`,`${EL_POS[it.p]}, ${it.a} anos. Ele estava emprestado.`,
+    [[it.op===2?'Compra obrigatória':'Opção de compra',it.v,'Valor que estava no contrato'],['Entrou no caixa',it.li,it.v-it.li>=1?`Descontados ${elR(it.v-it.li)} do empresário e dos formadores`:'Valor inteiro, à vista']],
+    [['Por quê',it.op===2?'O empréstimo já tinha a compra obrigatória no fim.':'O contrato do empréstimo dava a eles o direito de comprar por esse valor, e o clube não pode recusar.'],...(it.op===2?[]:[['Da próxima vez','Toque em Negociar na proposta para tirar a opção ou subir o preço dela antes de emprestar.']])],
+    `<div class="linha">${bt('ofBusca','Procurar reposição',`class="go" data-v="${it.p}"`)}${bt('ofOk','Entendi',`data-i="${i}"`)}</div>`);
   const p=acharF(it.pid);
   return ofCarta(it,p,`${esc(nmF(it.cf))} pagou a multa e levou ${esc(it.n)}`,`Clube ${ofPais(it.cf)}.${p?` ${EL_POS[p.p]}, ${p.a} anos.`:''}`,
     [['Multa paga',it.v,'Multa para o exterior, à vista'],['Entrou no caixa',it.li,`Descontados ${elR(it.v-it.li)} dos formadores`]],
@@ -9019,12 +9130,22 @@ const mdPais=s=>{ const n=NOMES_NA[s]||s; return (/a$/.test(n)?'da ':'do ')+n; }
 function mdCarta(it, i, p) {
   const c=G.clubs[it.c], em=it.tp==='em', gr=it.tp==='gr', dep=depM(it), nosso=arr2(p.s*(1-(it.sp||1))), li=[['Clube',`${mdClube(it)}. ${c.pq?'':`A folha de lá é de ${elR(folhaM(c))} por mês.`}`],['Lá',mdPapel(p,it.c)]];
   if (dep.length) li.push(['Entra',ofQuando({hoje:hojeM(it),dep})]);
-  if (em) li.push(['Salário',it.sp<1?`O clube de lá paga ${mdPct(it.sp)}. Você continua pagando ${elR(nosso)} por mês.`:'O clube de lá paga tudo.'],['Depois',`Ele volta em ${mesF(it.t)}, se não for comprado por ${elR(it.op)}.`]);
+  if (em) li.push(['Salário',it.sp<1?`O clube de lá paga ${mdPct(it.sp)}. Você continua pagando ${elR(nosso)} por mês.`:'O clube de lá paga tudo.'],['Depois',ngDepois(it,it.t)]);
   else li.push(['Folha',`Cai ${elR(p.s)} por mês.`]);
+  if (it.rv) li.push(ngRev(it)); if (it.vl) li.push(ngVolta);
   li.push(['Time',ofTime(p)]);
   return ofCarta(it,p,`${esc(c.n)} quer ${em?esc(p.n)+' emprestado':esc(p.n)}`,`${EL_POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.`,
-    em?[[it.v?'Taxa do empréstimo':'Salário pago por eles',it.v||p.s*it.sp,it.v?'À vista':`${mdPct(it.sp)} do salário, por mês`],['Opção de compra',it.op,ofDif(it.op,p)]]:gr?[['Salário que sai da folha',p.s,'Por mês'],['Valor de mercado',valor(p),'O clube não recebe nada']]:[[dep.length?'Proposta, em 3 parcelas':'Proposta à vista',it.v,ofDif(it.v,p)],['Entra hoje',hojeM(it),dep.length?'O resto vem em um ano':'Valor inteiro']],
-    li,`<p class="peq mut">Vale só neste mês. ${gr?'O clube não paga taxa.':it.ped?'O clube já melhorou a proposta e não sobe mais.':'Se você pedir mais, o clube pode melhorar um pouco ou desistir.'}</p><div class="linha">${bt('mdVai',em?'Emprestar':gr?'Liberar sem custo':'Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${it.ped||gr?'':bt('mais','Pedir mais',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div>`);
+    em?[[it.v?'Taxa do empréstimo':'Salário pago por eles',it.v||p.s*it.sp,it.v?'À vista':`${mdPct(it.sp)} do salário, por mês`],ngOp(it,p)]:gr?[['Salário que sai da folha',p.s,'Por mês'],['Valor de mercado',valor(p),'O clube não recebe nada']]:[[dep.length?'Proposta, em 3 parcelas':'Proposta à vista',it.v,ofDif(it.v,p)],['Entra hoje',hojeM(it),dep.length?'O resto vem em um ano':'Valor inteiro']],
+    li,`<p class="peq mut">Vale só neste mês. ${gr?'O clube não paga taxa.':it.ped?'Você já negociou esta proposta, e o clube não muda mais nada.':'Antes de responder, você pode negociar uma mudança.'}</p><div class="linha">${bt('mdVai',em?'Emprestar':gr?'Liberar sem custo':'Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${it.ped||gr?'':bt('ngAbre','Negociar',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div>`);
+}
+// o que acontece no fim do empréstimo, conforme a opção de compra
+const ngOp=(it,p)=>it.op?[it.ob?'Compra obrigatória':'Opção de compra',it.op,ofDif(it.op,p)]:['Valor de mercado',valor(p),'Sem opção de compra'];
+const ngDepois=(it,t,liq,curto)=>!it.op?`${curto?'':`Ele volta em ${mesF(t)}. `}Sem opção de compra, eles só ficam com ele se você aceitar vender.`:it.ob?`Em ${mesF(t)}, eles são obrigados a comprar por ${elR(it.op)}.${liq?` Entram ${elR(liq)} já com os descontos.`:''}`:`Até ${mesF(t)}, eles podem comprar por ${elR(it.op)}, e você <b>não pode recusar</b>.${liq?` Entrariam ${elR(liq)} já com os descontos.`:''} Se não comprarem, ele volta.`;
+const ngRev=it=>['Revenda',`O clube fica com ${Math.round(it.rv*100)}% do valor se ele for vendido de novo.`];
+const ngVolta=['Por quê','Ele jogou lá emprestado, e eles querem ficar com ele. Você pode recusar.'];
+function dNegocia(i) {
+  const it=G.inbox[i], p=it&&meuJog(it.pid), l=p?pedidosN(it,p):[]; if (!l.length) return fechar();
+  abrir(`<div class="dl"><h2 id="dlgt">Negociar com ${esc(ondeO(it,'o'))}</h2><p>Escolha <b>um</b> pedido sobre ${esc(p.n)}. O clube pode aceitar, manter o que ofereceu ou desistir.</p><div class="carta of-ops"><div class="ops">${l.map(q=>`<button data-a="ngPede" data-i="${i}" data-v="${q.k}"><span>${q.t}<em>${gsNb(esc(q.x))}</em></span><small><b>${q.b}</b>${q.ch>=.48?'Boa chance':q.ch>=.3?'Pode dar errado':'Difícil'}</small></button>`).join('')}</div></div><div class="linha">${bt('fechar','Voltar sem pedir')}</div></div>`);
 }
 // três maneiras de recusar
 function ofRecusa(i) {
@@ -9039,12 +9160,13 @@ function ofRes(t, x, p, a) {
 }
 const acoesOf={
  mdVai(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), e=ofPerde(p), em=it.tp==='em', gr=it.tp==='gr', c=G.clubs[it.c], h=hojeM(it), nosso=arr2(p.s*(1-(it.sp||1))), n=esc(p.n);
-  conf(`${em?'Emprestar':gr?'Liberar':'Vender'} ${n}?`,`${em?`${n} joga ${esc(comArt('no',c.n))} até ${mesF(it.t)}. ${h?`Entram <b>${elR(h)}</b> de taxa. ${cxVai(h)} `:''}A folha cai ${elR(em?p.s*it.sp:p.s)} por mês${it.sp<1?`, e você continua pagando ${elR(nosso)}`:''}.`:gr?`Ele sai sem taxa ${esc(comArt('para o',c.n))}. A folha cai ${elR(p.s)} por mês.`:`${dnO(c,1)} paga <b>${elR(it.v)}</b>${it.tp==='pa'?' em três parcelas':' à vista'}. Entra ${ofQuando({hoje:h,dep:depM(it)})} ${cxVai(h)} A folha cai ${elR(p.s)} por mês.`}${e.cr&&!em?' Ele é um dos três melhores titulares: a saída derruba o humor da torcida e do vestiário.':e.tit?' Ele é titular hoje.':''} Não dá para desfazer.`,'',bt('mdVai2',em?'Emprestar':gr?'Liberar':'Vender por '+fm(it.v),`class="go" data-i="${d.i}"`)); return 1; },
+  conf(`${em?'Emprestar':gr?'Liberar':'Vender'} ${n}?`,`${em?`${n} joga ${esc(comArt('no',c.n))} até ${mesF(it.t)}. ${h?`Entram <b>${elR(h)}</b> de taxa. ${cxVai(h)} `:''}${ngDepois(it,it.t,0,1)} A folha cai ${elR(em?p.s*it.sp:p.s)} por mês${it.sp<1?`, e você continua pagando ${elR(nosso)}`:''}.`:gr?`Ele sai sem taxa ${esc(comArt('para o',c.n))}. A folha cai ${elR(p.s)} por mês.`:`${dnO(c,1)} paga <b>${elR(it.v)}</b>${it.tp==='pa'?' em três parcelas':' à vista'}. Entra ${ofQuando({hoje:h,dep:depM(it)})} ${cxVai(h)} A folha cai ${elR(p.s)} por mês.`}${e.cr&&!em?' Ele é um dos três melhores titulares: a saída derruba o humor da torcida e do vestiário.':e.tit?' Ele é titular hoje.':''} Não dá para desfazer.`,'',bt('mdVai2',em?'Emprestar':gr?'Liberar':'Vender por '+fm(it.v),`class="go" data-i="${d.i}"`)); return 1; },
  mdVai2(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), n=p.n, c=G.clubs[it.c], h=hojeM(it); vender(it); return feito(it.tp==='em'?n+' vai jogar '+comArt('no',c.n)+' até '+mesF(it.t)+'.':it.tp==='gr'?n+' foi liberado sem custo.':'Venda fechada por '+fm(it.v)+(it.tp==='pa'?'. Entraram '+fm(h)+' hoje.':'.')); },
  ofVai(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), c=contaF(it,p), e=ofPerde(p), em=it.tp==='em', O=esc(artF('O',it.cf)), t=mesF(T()+12);
-  conf(`${em?'Emprestar':'Vender'} ${esc(p.n)}?`,`${O} paga <b>${elR(it.v)}</b>${em?' de taxa por um ano':''}. Já com os descontos, entra ${ofQuando(c)} ${cxVai(c.hoje)}${em?` ${O} pode comprar por ${elR(it.op)} até ${t}. Se não comprar, ele volta.`:c.men?` Ele sai em ${mesF(c.dep[0][0])}, quando já terá 18 anos.`:''} A folha cai ${elR(p.s)} por mês${c.men?' na saída dele':''}.${!em&&!c.men&&e.cr?' Ele é um dos três melhores titulares: a venda derruba o humor da torcida e do vestiário.':e.tit?' Ele é titular hoje.':''}${!em&&it.vo<45?' Ele prefere ficar, mas aceita a decisão do clube.':''} Não dá para desfazer.`,'',bt('ofVai2',(em?'Emprestar por ':'Vender por ')+fm(it.v),`class="go" data-i="${d.i}"`)); return 1; },
+  conf(`${em?'Emprestar':'Vender'} ${esc(p.n)}?`,`${O} paga <b>${elR(it.v)}</b>${em?' de taxa por um ano':''}. Já com os descontos, entra ${ofQuando(c)} ${cxVai(c.hoje)}${em?` ${it.op?'':`Ele volta em ${t}. `}${ngDepois(it,T()+12,0,1)}`:c.men?` Ele sai em ${mesF(c.dep[0][0])}, quando já terá 18 anos.`:''} A folha cai ${elR(p.s)} por mês${c.men?' na saída dele':''}.${!em&&!c.men&&e.cr?' Ele é um dos três melhores titulares: a venda derruba o humor da torcida e do vestiário.':e.tit?' Ele é titular hoje.':''}${!em&&it.vo<45?' Ele prefere ficar, mas aceita a decisão do clube.':''} Não dá para desfazer.`,'',bt('ofVai2',(em?'Emprestar por ':'Vender por ')+fm(it.v),`class="go" data-i="${d.i}"`)); return 1; },
  ofVai2(d){ const it=G.inbox[+d.i], c=contaF(it,meuJog(it.pid)), t=venderF(it); G.inbox=G.inbox.filter(x=>x!==it); return feito(t+(c.hoje>=1?' Entraram '+fm(c.hoje)+' no caixa.':'')); },
- ofPede(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), a=ofFoto(p), t=pedirMaisF(it); if (G.inbox.includes(it)) return avisar(t); return ofRes('Proposta retirada',t,p,a); },
+ ngAbre(d){ dNegocia(+d.i); return 1; },
+ ngPede(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), a=ofFoto(p), r=negociaN(it,d.v); return ofRes(r.r>0?'Pedido aceito':r.r?'Proposta retirada':'Pedido recusado',r.t+(r.r<0?'':' Agora falta você responder à proposta.'),p,a); },
  ofNao(d){ ofRecusa(+d.i); return 1; },
  ofNao2(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), a=ofFoto(p); return ofRes('Proposta recusada',recusarF(it,d.v),p,a); },
  ofFz(d){ const it=G.inbox[+d.i], p=meuJog(it.pid), k=+d.v; if (k===2&&abreF(it.cf)) { const v=arr2(p.fz.v*.85), c=contaF({tp:'av',v},p), e=ofPerde(p);
@@ -9073,7 +9195,7 @@ function ofSit(p) {
 }
 // quem não está no elenco hoje: emprestados a clubes de fora e contratados que ainda vão chegar
 function ofLonge() {
-  const X=G.ext||{}, l=(X.out||[]).map(x=>[x.p,`Emprestado ${esc(ondeO(x,'ao'))} até ${mesF(x.t)}. Opção de compra de ${elR(x.op)}.${x.sp<1?` Você paga ${elR(x.p.s*(1-x.sp))} por mês do salário.`:''}`]).concat((X.vem||[]).map(x=>[x.p,`Chega ${esc(artF('do',x.p.cf))} em ${mesF(x.t)}, com pré-contrato assinado.`]));
+  const X=G.ext||{}, l=(X.out||[]).map(x=>[x.p,`Emprestado ${esc(ondeO(x,'ao'))} até ${mesF(x.t)}. ${x.op?(x.ob?'Compra obrigatória por ':'Opção de compra de ')+elR(x.op):'Sem opção de compra'}.${x.sp<1?` Você paga ${elR(x.p.s*(1-x.sp))} por mês do salário.`:''}`]).concat((X.vem||[]).map(x=>[x.p,`Chega ${esc(artF('do',x.p.cf))} em ${mesF(x.t)}, com pré-contrato assinado.`]));
   return l.length?`<div class="of-longe"><h4 class="el-s">Fora do elenco hoje<span>Não ocupam vaga no elenco</span></h4><ul>${l.map(([p,t])=>`<li>${nota(p.f)}<div class="cresce"><b>${esc(p.n)}</b><small>${EL_POS[p.p]}, ${p.a} anos. ${t}</small></div></li>`).join('')}</ul></div>`:'';
 }
 // transferências do mês no balanço: o que mexeu no caixa e quem chegou ou saiu sem dinheiro
@@ -9106,14 +9228,14 @@ function cartaItem(it, i) {
   const topo=t=>`<p class="ms-faixa">${iconeNav('alerta',20)}${t}</p>`;
   if (it.k==='ola') return G.dono?`<article class="carta"><h3>O clube é seu</h3><p>Não há eleição nem conselho. Com o caixa no vermelho ninguém demite você, mas a Justiça vende jogadores e o clube perde pontos.</p></article>`:`<article class="carta"><h3>A presidência é sua</h3><p>O conselho espera: <b>${msMin(metaTxt())}</b>. Na campanha, você prometeu <b>${msPromete()}</b>. As duas coisas contam na eleição de dezembro de ${G.mand+2}.</p>${msPassos()}<p>Quatro meses seguidos com o caixa no vermelho encerram seu mandato.</p></article>`;
   if (it.k==='ev') { const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid)||jogador0; const cu=e.cu?e.cu(p,it):[]; return `<article class="carta urg">${topo('Precisa da sua decisão')}<h2>${e.t}</h2>${hsDe(it)}<p>${esc(quemCobra(e.x(p,it)))}</p>${it.pid?ofFicha(p):''}<div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}"><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div></article>`; }
-  if (it.k==='orc') return orcVale()?gsCarta():''; if (it.k==='ped') return gsPedido(it,i);
+  if (it.k==='orc') return orcVale()?gsCarta():''; if (it.k==='ped') return gsPedido(it,i); if (it.k==='ct') return rvCarta(it,i); if (it.k==='rvr') return rvCartaVolta();
   if (it.k==='reu') return `<article class="carta"><h3>Reunião de diretoria</h3><p>O relatório do trimestre está pronto, com a situação de cada área do clube.</p>${bt('gsReu','Ver o relatório','class="gs-ini"')}</article>`;
   if (it.k==='vd') return cartaVida(it,i);
   if (['ofe','mxp','opc','fz'].includes(it.k)) return ofItem(it,i);
   if (it.k==='pat') { const m=12-G.mes; return `<article class="carta urg">${topo('Escolha antes de jogar')}<h2>Patrocínio de ${G.ano}</h2><p>Três marcas querem o patrocínio máster, na frente da camisa. O contrato vale até dezembro. Os outros espaços já estão vendidos: veja em Finanças, Comercial.</p><div class="ops ms-pat">${it.ops.map((o,n)=>`<button data-a="pat" data-i="${i}" data-v="${n}"><span>${o.n}<em>${o.x}</em></span><small class="entra"><b>${fm(o.m)}/mês</b>${o.w?'<i>+'+fm(cmVit(o))+' por vitória na liga</i>':''}${o.l?'<i>+'+fm(o.l)+' agora</i>':''}Garantido no ano: <span class="junto">${fm(o.m*m+(o.l||0))}</span></small></button>`).join('')}</div></article>`; }
   const p=eu().pl.find(p=>p.i===it.pid); if (!p) return ''; if (it.tp) return mdCarta(it,i,p);
   const d=Math.round((it.v/valor(p)-1)*100);
-  return `<article class="carta ms-of"><div class="linha">${brasao(G.clubs[it.c],44)}<div class="cresce"><h3>${esc(G.clubs[it.c].n)} quer ${esc(p.n)}</h3><p class="peq mut">${POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${ofNota(p)}</div>${ofFicha(p)}<div class="ms-preco"><div><span>Oferta</span><b>${fm(it.v)}</b></div><div><span>Valor de mercado</span><b>${fm(valor(p))}</b></div><div><span>Diferença</span><b class="${d<0?'ruim':'bom'}">${d>0?'+':''}${d}%</b></div></div><p class="peq">${ofTime(p)}</p><p class="peq">A oferta vale só neste mês. ${it.ped?'Eles já subiram o valor: com outro pedido, desistem.':'Se você pedir mais, eles podem subir 15% ou desistir.'}</p><div class="linha">${bt('vender','Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${bt('mais','Pedir mais',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div></article>`;
+  return `<article class="carta ms-of"><div class="linha">${brasao(G.clubs[it.c],44)}<div class="cresce"><h3>${esc(G.clubs[it.c].n)} quer ${esc(p.n)}</h3><p class="peq mut">${POS[p.p]}, ${p.a} anos, contrato por mais ${prazo(p)}.</p></div>${ofNota(p)}</div>${ofFicha(p)}<div class="ms-preco"><div><span>Oferta</span><b>${fm(it.v)}</b></div><div><span>Valor de mercado</span><b>${fm(valor(p))}</b></div><div><span>Diferença</span><b class="${d<0?'ruim':'bom'}">${d>0?'+':''}${d}%</b></div></div><p class="peq">${ofTime(p)}</p>${it.rv?`<p class="peq">${ngRev(it)[1]}</p>`:''}<p class="peq">A oferta vale só neste mês. ${it.ped?'Você já negociou esta proposta, e o clube não muda mais nada.':'Antes de responder, você pode negociar uma mudança.'}</p><div class="linha">${bt('vender','Vender por '+fm(it.v),`class="go" data-i="${i}"`)}${it.ped?'':bt('ngAbre','Negociar',`data-i="${i}"`)}${bt('recusar','Recusar',`data-i="${i}"`)}</div></article>`;
 }
 // força média dos onze titulares
 const forcaTime=i=>{ const x=time(i).xi, f=x.reduce((s,p)=>s+p.f,0)/Math.max(1,x.length); _rt={}; return Math.round(f); };
@@ -9137,13 +9259,13 @@ function msPassos() {
 }
 // primeiro o que trava o mês; depois o que custa caro ignorar, os pedidos da equipe e as propostas
 function msItens() {
-  const ordem=x=>x.k==='ola'?0:exige(x)?1:x.k==='fz'||x.k==='opc'||x.pv?2:x.k==='ped'?3:x.k==='of'||x.k==='ofe'?4:5;
+  const ordem=x=>x.k==='ola'?0:exige(x)?1:x.k==='fz'||x.k==='opc'||x.k==='rvr'||x.pv?2:x.k==='ped'?3:x.k==='of'||x.k==='ofe'?4:5;
   const l=G.inbox.map((it,i)=>[it,i]).filter(([it])=>it.k!=='reu').sort((a,b)=>ordem(a[0])-ordem(b[0])).map(x=>[...x,ordem(x[0]),cartaItem(...x)]).filter(x=>x[3]), q=f=>l.filter(x=>f(x[2])).map(x=>x[3]).join(''), of=l.filter(x=>x[2]===4), depois=l.some(x=>x[2]>1);
   return q(n=>n<2)+(depois&&l.some(x=>x[2]===1)?'<p class="peq mut">O resto é opcional. Sem resposta neste mês, vale o que está escrito em cada item.</p>':'')+q(n=>n===2||n===3)+(of.length>1?msOfertas(of):q(n=>n===4))+q(n=>n===5);
 }
 // duas propostas ou mais viram uma lista para comparar; cada linha abre a carta inteira
 function msOfertas(l) {
-  const linha=(it,p)=>{ const em=it.tp==='em', nome=it.k==='ofe'?nmF(it.cf):G.clubs[it.c].n; return `<b>${esc(nome)} quer ${esc(p.n)}${em?' emprestado':''}</b><small>${it.tp==='gr'?`Sem taxa: ${elR(p.s)} por mês saem da folha`:em?`${it.v?'Taxa de '+elR(it.v):`Pagam ${Math.round(it.sp*100)}% do salário`}, compra por ${elR(it.op)}`:`${elR(it.v)}, ${msMin(ofDif(it.v,p))}`}. ${elXI().includes(p)?'Titular':'Reserva'}, ${p.a} anos.</small>`; };
+  const linha=(it,p)=>{ const em=it.tp==='em', nome=it.k==='ofe'?nmF(it.cf):G.clubs[it.c].n; return `<b>${esc(nome)} quer ${esc(p.n)}${em?' emprestado':''}</b><small>${it.tp==='gr'?`Sem taxa: ${elR(p.s)} por mês saem da folha`:em?`${it.v?'Taxa de '+elR(it.v):`Pagam ${Math.round(it.sp*100)}% do salário`}, ${it.op?(it.ob?'compra obrigatória por ':'opção de compra de ')+elR(it.op):'sem opção de compra'}`:`${elR(it.v)}, ${msMin(ofDif(it.v,p))}`}. ${elXI().includes(p)?'Titular':'Reserva'}, ${p.a} anos.</small>`; };
   return `<div class="carta fo-ps" style="gap:0"><h3>${l.length} propostas por jogadores</h3><p class="peq mut" style="margin:0 0 8px">Valem só neste mês. Sem resposta, contam como recusa.</p>${l.map(([it,,,h])=>{ const p=meuJog(it.pid), id='of'+it.pid+(it.cf===undefined?'':'f'); return `<details data-dobra="${id}" ${ui.dobra&&ui.dobra[id]?'open':''}><summary><span class="cresce">${linha(it,p)}</span>${ofNota(p)}</summary>${h.replace('class="carta','style="padding:4px 0 16px" class="pilha')}</details>`; }).join('')}</div>`;
 }
 // os outros jogos do mês em duas linhas, por mando
@@ -9226,7 +9348,7 @@ const elMoral=m=>m>=75?['Motivado','sobe','bom']:m>=50?['Tranquilo','igual','mut
 const elAviso=(k,t,cl)=>`<span class="el-av ${cl||''}">${elIco(k)}${t}</span>`;
 function elAvisos(p) {
   const of=G.inbox.find(i=>(i.k==='of'||i.k==='ofe')&&i.pid===p.i);
-  return ofAvisos(p)+(p.x&&!p.af?elAviso('dor','Machucado, '+elN(p.x,'mês','meses'),'ruim'):'')+(of?elAviso('papo','Proposta na mesa','bom'):'')+(p.l?elAviso('venda','À venda'):'')+(p.qs||p.fz?elAviso('papo','Quer sair','ruim'):'');
+  return ofAvisos(p)+(p.x&&!p.af?elAviso('dor','Machucado, '+elN(p.x,'mês','meses'),'ruim'):'')+(of?elAviso('papo','Proposta na mesa','bom'):'')+(p.l?elAviso('venda',p.l===2?'Para empréstimo':'À venda'):'')+(p.qs||p.fz?elAviso('papo','Quer sair','ruim'):'');
 }
 function elItem(p, xi) {
   const m=elMoral(p.m), fim=p.c-T()<=6&&!p.emp&&!p.vai, av=elAvisos(p)+foForaJogo(p);
@@ -9237,7 +9359,7 @@ function elenco() {
   const o={p:(a,b)=>a.p-b.p||b.f-a.f,f:(a,b)=>b.f-a.f,a:(a,b)=>a.a-b.a,v:(a,b)=>valor(b)-valor(a),s:(a,b)=>b.s-a.s,c:(a,b)=>a.c-b.c}[ui.ord], l=c.pl.slice().sort(o);
   const fim=c.pl.filter(p=>p.c-T()<=6&&!p.emp&&!p.vai).sort((a,b)=>a.c-b.c||b.f-a.f), lista=a=>`<ul class="el-l" role="list">${a.map(p=>elItem(p,xi)).join('')}</ul>`, es=G.tec.e, esq=[1,2,3].map(s=>xi.filter(p=>p.p===s).length).join('-');
   return `<div class="wrap pagina el-tela">${trReforma()}<section class="el-res pilha"><h2>Elenco, ${elN(n,'jogador','jogadores')}</h2><div class="kpis el-k">${kpi('Valor',fm(c.pl.reduce((s,p)=>s+valor(p),0)),'do elenco')}${kpi('Folha mensal',fm(folha()),'todos os salários')}${kpi('Titulares',md(xi,'f').toFixed(1).replace('.',','),'força média')}${kpi('Idade média',md(c.pl,'a').toFixed(1).replace('.',','),'anos')}${kpi('Vagas',32-n,'limite de 32')}${kpi('Contratos',fim.length,'acabam em 6 meses',fim.length?'ruim':'')}</div>
-  ${fim.length?`<div class="el-fim"><b>Renove ou venda antes que saiam de graça:</b><div class="linha">${fim.slice(0,4).map(p=>`<button class="mini" data-a="jog" data-v="${p.i}">${nota(p.f)}<span>${esc(elCurto(p.n))}<small>${prazo(p)}</small></span></button>`).join('')}${fim.length>4?bt('elOrd','Ver os '+fim.length,'class="mini" data-v="c"'):''}</div></div>`:''}${foElenco()}</section>
+  ${fim.length?`<div class="el-fim"><b>Renove ou venda antes que saiam de graça:</b><div class="linha">${fim.slice(0,4).map(p=>`<button class="mini" data-a="jog" data-v="${p.i}">${nota(p.f)}<span>${esc(elCurto(p.n))}<small>${prazo(p)}</small></span></button>`).join('')}${fim.length>4?bt('elOrd','Ver os '+fim.length,'class="mini" data-v="c"'):''}</div></div>`:''}${foElenco()}</section>${rvModo()}
   <section class="el-tit pilha"><div class="linha entre"><h3>Time titular</h3><span class="peq mut">${esq}, ${ESTILO[es].toLowerCase()}, com ${esc(G.tec.n)}</span></div>${elCampo(xi,c)}</section>
   <section class="el-lista pilha"><div class="linha entre"><h3>Todos os jogadores</h3><label class="el-ord">Ordenar por<select id="ord">${[['p','Setor'],['f','Força'],['a','Idade'],['v','Valor'],['s','Salário'],['c','Fim do contrato']].map(x=>`<option value="${x[0]}" ${ui.ord===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label></div>
   <div class="el-c"><div class="el-h" aria-hidden="true"><span>Força</span><span>Jogador</span><span>Pos.</span><span>Pot.</span><span>Idade</span><span>Moral</span><span>Gols</span><span>Valor</span><span>Salário</span><span>Contrato</span></div>${ui.ord==='p'?EL_SETOR.map((t,s)=>{ const a=l.filter(p=>p.p===s); return a.length?`<h4 class="el-s">${t}<span>${elN(a.length,'jogador','jogadores')}, força média ${Math.round(md(a,'f'))}, ${fm(a.reduce((x,p)=>x+p.s,0))} por mês</span></h4>${lista(a)}`:''; }).join(''):lista(l)}</div>
@@ -9863,16 +9985,17 @@ function hsLista(p) {
 }
 const hsAbre=p=>{ const h=hsLista(p); return !h?'':h.startsWith('<p')?h:`<details class="el-det"><summary>Ver por onde passou</summary>${h}</details>`; };
 function dJogador(id, msg) {
-  const p=eu().pl.find(p=>p.i===id); if (!p) return fechar(); const w=pedeRenova(p), n=p.c-T(), tit=elXI().includes(p), m=elMoral(p.m), cal=p.z>T(), dif=Math.round((w/p.s-1)*100), of=G.inbox.find(i=>i.k==='of'&&i.pid===id), at=elAtr(p), oe=G.inbox.find(i=>['ofe','opc','fz'].includes(i.k)&&i.pid===id), preso=p.emp||p.vai, mx3=arr2(valor(p)*3), mxA=preso?0:multaF(p); elAbre(id);
+  const p=eu().pl.find(p=>p.i===id); if (!p) return fechar(); const w=pedeRenova(p), n=p.c-T(), tit=elXI().includes(p), m=elMoral(p.m), par=p.z>T(), cal=par&&n>1, dif=Math.round((w/p.s-1)*100), of=G.inbox.find(i=>i.k==='of'&&i.pid===id), at=elAtr(p), oe=G.inbox.find(i=>['ofe','opc','fz'].includes(i.k)&&i.pid===id), preso=p.emp||p.vai, mx3=arr2(valor(p)*3), mxA=preso?0:multaF(p), curto=p.c<=(G.ano+(G.mes>7?2:1)-ANO0)*12; elAbre(id);
   const hs=hsLista(p), atr=(at?`<section class="el-ac"><h3>Atributos</h3>${at}</section>`:'')+(hs?`<section class="el-ac"><h3>Por onde passou</h3><div>${hs}</div></section>`:''), ren=`<section class="el-ac" id="el-ren"><div><h3>Renovar</h3><p>${cal?'As conversas pararam. Ele volta a negociar no mês que vem.':`Ele pede <b>${fm(w)}</b> por mês${dif?`, ${Math.abs(dif)}% ${dif>0?'a mais':'a menos'} que hoje`:', o mesmo de hoje'}. ${fm(folha())===fm(folha()-p.s+w)?`A folha mensal continua em ${elR(folha())}`:`A folha mensal vai de ${elR(folha())} para ${elR(folha()-p.s+w)}`}.${orcAprovado()&&folha()-p.s+w>G.orc.fo+1?` <b class="ruim">O teto do orçamento é de ${elR(G.orc.fo)}.</b>`:''} ${mx3>mxA?`Com a renovação, a multa para o exterior sobe de ${elR(mxA)} para ${elR(mx3)}, três vezes o valor dele.`:`A multa para o exterior continua em ${elR(mxA)}.`}`}</p></div>
   <div class="el-anos">${[1,2,3].map(a=>bt('ren',`<b>+${a} ${a>1?'anos':'ano'}</b><small>até ${elMesC(Math.max(p.c,T())+a*12-1)}</small>`,`data-i="${id}" data-v="${a}" ${cal||n+a*12>60?'disabled':''} aria-label="Renovar por mais ${a} ${a>1?'anos':'ano'}"`)).join('')}</div>${n+36>60?'<p class="peq mut">O contrato pode ter no máximo 5 anos.</p>':''}
-  <div class="el-op"><p class="peq">Contraproposta de ${elR(w*.85)} por 2 anos. Se ele recusar, a conversa para até o mês que vem.</p>${bt('chora','Oferecer '+fm(w*.85),`data-i="${id}" ${cal||n>36?'disabled':''}`)}</div></section>`;
+  <div class="el-op"><p class="peq">Contraproposta de ${elR(w*.85)} por 2 anos. Se ele recusar, a conversa para até o mês que vem.</p>${bt('chora','Oferecer '+fm(w*.85),`data-i="${id}" ${par||n>36?'disabled':''}`)}</div></section>`;
   abrir(`${elCab(p,eu(),`${EL_POS[p.p]}, ${p.a}&nbsp;anos`,(tit?elAviso('camisa','Titular'):'')+elAvisos(p)+(n<=6&&!preso?elAviso('prazo','Contrato no fim','ruim'):''))}<div class="dl el-fc">${msg?`<p class="el-msg" role="status">${esc(msg)}</p>`:''}
   ${of?`<p class="el-msg">${esc(comArt('O',G.clubs[of.c].n))} ${of.tp==='em'?'quer levá-lo por empréstimo':of.tp==='gr'?'quer levá-lo sem pagar taxa':`oferece ${elR(of.v)} por ele`}. Responda na sua mesa.</p>`:''}
   ${oe?`<p class="el-msg">${oe.k==='opc'?`A opção de compra, de ${elR(p.emp.op)}, vence neste mês. Responda na sua mesa.`:oe.k==='fz'?'Ele quer sair e espera uma decisão. Responda na sua mesa.':`${esc(artF('O',oe.cf))} (${paisF(oe.cf)}) oferece ${elR(oe.v)} ${oe.tp==='em'?'por um ano de empréstimo':'por ele'}. Responda na sua mesa.`}</p>`:''}
   <div class="kpis el-k">${kpi('Valor',fm(valor(p)),elLugar(p))}${kpi('Salário',fm(p.s),'por mês, '+Math.round(p.s/folha()*100)+'% da folha')}${p.emp?kpi('Empréstimo',prazo(p),'até '+elMesC(p.emp.ate)):kpi('Contrato',prazo(p),'até '+elMesC(p.c-1),n<=6&&!preso?'ruim':'')}${kpi('Moral',Math.round(p.m),m[0],m[2]==='ruim'?'ruim':'')}${kpi('Jogos',p.j,'nesta temporada')}${kpi('Gols',p.g,'nesta temporada')}</div>
   ${preso?ofSit(p)+atr:n<=6?ren+ofSit(p)+atr:ofSit(p)+atr+ren}
-  ${p.vai?'':p.emp?`<section class="el-ac"><h3>Saída</h3><div class="el-op"><p class="peq">Devolver agora custa <b class="ruim">${fm(arr2(p.s))}</b>, um mês de salário, e corta ${elR(p.s)} por mês da folha.</p>${bt('resc','Devolver agora',`class="el-per" data-i="${id}"`)}</div></section>`:`<section class="el-ac"><h3>Saída</h3><div class="el-op"><p class="peq">${p.l?'Ele está à venda e recebe mais propostas.':'Anunciado, recebe mais propostas, mas por menos dinheiro.'} Elas chegam na sua mesa com a janela aberta.</p>${bt('lista',p.l?'Tirar da venda':'Colocar à venda',`data-i="${id}"`)}</div>
+  ${p.vai?'':p.emp?`<section class="el-ac"><h3>Saída</h3><div class="el-op"><p class="peq">Devolver agora custa <b class="ruim">${fm(arr2(p.s))}</b>, um mês de salário, e corta ${elR(p.s)} por mês da folha.</p>${bt('resc','Devolver agora',`class="el-per" data-i="${id}"`)}</div></section>`:`<section class="el-ac"><h3>Saída</h3><div class="el-op"><p class="peq">${p.l===1?'Ele está à venda e recebe mais propostas.':'Anunciado, recebe mais propostas, mas por menos dinheiro.'} Elas chegam na sua mesa com a janela aberta.</p>${bt('lista',p.l===1?'Tirar da venda':'Colocar à venda',`data-i="${id}" data-v="1"`)}</div>
+  <div class="el-op"><p class="peq">${p.l===2?'Ele está disponível para empréstimo e só recebe esse tipo de proposta.':curto?`Para emprestar, o contrato precisa ir além de dezembro${G.mes>7?' do ano que vem':''}. Renove antes.`:'Emprestado, ele joga em outro clube e volta no fim. A opção de compra você negocia quando a proposta chegar.'}</p>${bt('lista',p.l===2?'Tirar do empréstimo':'Oferecer por empréstimo',`data-i="${id}" data-v="2" ${curto&&p.l!==2?'disabled':''}`)}</div>
   <div class="el-op"><p class="peq">Rescindir custa <b class="ruim">${fm(multa(p))}</b> de multa e corta ${elR(p.s)} por mês da folha.</p>${bt('resc','Rescindir',`class="el-per" data-i="${id}"`)}</div></section>`}</div>
   <div class="el-pe">${preso?bt('fechar','Fechar','class="go"'):bt('elRen','Renovar contrato','class="go"')+bt('fechar','Fechar')}</div>`);
 }
@@ -10818,6 +10941,8 @@ const acoesCom={
  finParte(d){ ui.cmParte=d.v; },
  cmVer(){ ui.aba='financas'; ui.cmParte='com'; if (dlg.open) fechar(); scrollTo(0,0); },
  cmEsp(d){ cmDetalhe(d.v); return 1; },
+ rvSim(d){ const p=meuJog(+d.i); if (p) avisar(rvDecide(p,+d.v)); }, rvNao(d){ const p=meuJog(+d.i); if (p) avisar(rvDecide(p,0)); }, rvTds(d){ const it=G.inbox[+d.i]; if (it&&it.k==='ct') avisar(rvTudo(it,+d.v)); }, rvMd(d){ rvG().a=+d.v; avisar(+d.v?'O diretor passa a renovar sozinho a partir do próximo mês.':'As renovações agora passam por você.'); },
+ rvVem(d){ avisar(rvVolta(+d.i)); }, rvFim(){ G.inbox=G.inbox.filter(x=>x.k!=='rvr'); },
  dfPos(d){ avisar(dfPedePos(+d.v)); }, dfJog(d){ const t=dfPedeJog(+d.i); fechar(); avisar(t); },
  cmAssina(d){ return cmResposta(assinarCom(...cmPar(d))); }, cmPede(d){ return cmResposta(pedirCom(...cmPar(d))); }, cmRecusa(d){ return cmResposta(recusarCom(...cmPar(d))); },
  cmModo(d){ avisar(modoCom(+d.v)); },
@@ -10930,6 +11055,21 @@ function gsPedido(it, i) {
   if (!pedValido(it)) return ''; const e=EV[it.id], p=eu().pl.find(p=>p.i===it.pid), cu=e.cu?e.cu(p,it):[], q=quemE(e.w);
   return `<article class="carta gs-ped">${gsQuem(e.w)}<div><h3>${it.jid?esc(dfFicha(it).n)+', '+POS_1[dfFicha(it).p]+', força '+Math.round(dfFicha(it).f):e.t}</h3><p>${dnNb(quemCobra(e.x(p,it)))}</p></div>${it.pid?ofFicha(p):''}${it.jid?`<dl class="df-fa">${e.fa(it).map(([n,v,m])=>`<div><dt>${n}</dt><dd${m?' class="ruim"':''}>${esc(v)}</dd></div>`).join('')}</dl><p>${bt('neg','Ver a ficha',`class="mini" data-v="${it.jid}"`)}</p>`:''}<div class="ops">${e.o.map((o,n)=>`<button data-a="dec" data-i="${i}" data-v="${n}" ${e.tr&&e.tr(it,n)?'disabled':''}><span>${o[0]}</span>${cu[n]?`<small class="gs-cu">${esc(cu[n])}</small>`:custoTxt(o[2],p,o[3])}</button>`).join('')}</div><p class="peq mut">${it.jid?'Sem a sua resposta neste mês, ninguém é contratado.':`Sem resposta neste mês, ${esc(q.n)} decide: ${e.o[e.sr][0].toLowerCase()}.`}</p></article>`;
 }
+// contratos no fim: uma linha por jogador, com o que o diretor acha
+function rvCarta(it, i) {
+  const l=rvPend(it); if (!l.length) return ''; const xi=titulares(), sg=l.filter(p=>!rvTrava(p,xi)), ult=l.filter(rvUlt), a=rvG().a, ws=l.reduce((s,p)=>s+pedeRenova(p)-p.s,0), nv=folha()+ws;
+  const linha=p=>{ const w=pedeRenova(p), n=rvAnos(p), tv=rvTrava(p,xi), u=rvUlt(p); return `<li><div class="linha entre rv-q"><div class="cresce"><b>${esc(p.n)}</b><small>${EL_POS[p.p]}, ${p.a} anos, ${xi.includes(p)?'titular':'reserva'}. Vale ${elR(valor(p))}. ${u?'<span class="ruim">Sai no fim deste mês.</span>':`Contrato até ${elMesC(p.c-1)}.`}</small></div>${ofNota(p)}</div>
+  <p class="peq">${tv?esc(tv):'Eu renovaria. '+(xi.includes(p)?'É titular.':valor(p)>=w*10?'Ainda pode render uma venda.':'Faz falta no elenco.')}</p>
+  <div class="ops"><button data-a="rvSim" data-i="${p.i}" data-v="${n}"><span>Renovar por ${n>1?n+' anos':'um ano'}</span><small class="gs-cu">${elR(w)} por mês${Math.abs(w-p.s)>=1?`, hoje ${elR(p.s)}`:''}</small></button><button data-a="rvNao" data-i="${p.i}"><span>${u?'Deixar sair':'Decidir depois'}</span><small class="gs-cu">${u?'Sai de graça':'Volto a perguntar'}</small></button></div>${bt('jog','Ver a ficha e outras opções',`class="mini" data-v="${p.i}" aria-label="Ver a ficha de ${esc(p.n)}"`)}</li>`; };
+  return `<article class="carta urg rv-c"><p class="ms-faixa">${iconeNav('alerta',20)}Precisa da sua decisão</p><h2>${ult.length?(ult.length>1?ult.length+' contratos acabam neste mês':'Um contrato acaba neste mês'):l.length>1?l.length+' contratos no fim':'Contrato no fim'}</h2>${gsQuem('fut')}<p>${ult.length?'Sem renovação, '+(ult.length>1?'eles saem':'ele sai')+' de graça.'+(ult.length<l.length?' Os outros contratos desta lista acabam em até seis meses.':''):'A partir do mês que vem, um clube de fora pode assinar com '+(l.length>1?'eles':'ele')+' sem pagar nada.'} ${a&&!sg.length?(l.length>1?'Estes eu não renovo':'Este eu não renovo')+' sem falar com você.':''}</p>
+  ${l.length>1?`<div class="ops">${sg.length&&sg.length<l.length?`<button data-a="rvTds" data-i="${i}" data-v="2"><span>Seguir a sugestão</span><small class="gs-cu">Renova ${sg.length} de ${l.length}. A folha vai para ${elR(folha()+sg.reduce((s,p)=>s+pedeRenova(p)-p.s,0))}</small></button>`:''}<button data-a="rvTds" data-i="${i}" data-v="1"><span>Renovar todos os ${l.length}</span><small class="gs-cu">A folha vai para ${elR(nv)}${orcAprovado()&&nv>G.orc.fo+1?`, acima do teto de ${elR(G.orc.fo)}`:''}</small></button></div>`:''}<ul class="rv-l" role="list">${l.map(linha).join('')}</ul></article>`;
+}
+// quem saiu de graça antes da renovação automática
+function rvCartaVolta() {
+  const l=rvPerdidos(); if (!l.length) return ''; const n=eu().pl.length;
+  return `<article class="carta rv-c"><h3>${l.length>1?l.length+' jogadores saíram':'Um jogador saiu'} de graça nos últimos dois anos</h3>${gsQuem('fut')}<p>O contrato acabou sem renovação. Consigo trazer de volta agora, sem taxa e sem luvas, por dois anos. Vale só neste mês.</p>${n>=32?'<p class="ruim">O elenco já tem 32 jogadores. Venda ou libere alguém antes.</p>':''}<ul class="rv-l" role="list">${l.map(([p,c])=>`<li><div class="linha entre rv-q"><div class="cresce"><b>${esc(p.n)}</b><small>${EL_POS[p.p]}, ${p.a} anos. ${c<0?'Está sem clube':'Está '+esc(comArt('no',G.clubs[c].n))}. Vale ${elR(valor(p))}.</small></div>${ofNota(p)}</div><div class="ops"><button data-a="rvVem" data-i="${p.i}" ${n>=32?'disabled':''}><span>Trazer de volta</span><small class="gs-cu">${elR(rvSal(p))} por mês</small></button></div></li>`).join('')}</ul>${bt('rvFim','Não quero nenhum','class="mini"')}</article>`;
+}
+const rvModo=()=>`<section class="pilha rv-m"><h3>Quem renova os contratos</h3><div class="plat cm-modo" role="group" aria-label="Quem renova os contratos">${[[1,'O diretor renova sozinho','A oito meses do fim, ele renova quem é útil ou ainda vale uma venda, dentro do teto da folha. Os outros casos ele traz para você.'],[0,'Eu decido cada um','A seis meses do fim, os principais jogadores aparecem na sua mesa.']].map(([v,t,x])=>`<button data-a="rvMd" data-v="${v}" aria-pressed="${rvG().a===v}"><b>${t}</b>${x}</button>`).join('')}</div><p class="peq mut">Nos dois casos, o mês não avança com um contrato no fim sem a sua resposta.</p></section>`;
 // no Mercado: pedir um nome ao diretor de futebol e responder aos negócios que ele trouxe
 function dfBloco() {
   const d=dirF(), l=G.inbox.map((it,i)=>[it,i]).filter(([it])=>it.id==='df_contrata'&&pedValido(it)), fim=d.n>=DF_MAX, vt=vetoContratar();
@@ -11024,7 +11164,7 @@ const A={
  pat(d){ assinar(G.inbox[+d.i],+d.v); avisar(G.pat.n+' é o patrocinador máster de '+G.ano+'.'); guardar(); desenhar(); vaiDecisao(); return 1; },
  ...acoesOf, vender(d){ const it=G.inbox[+d.i], p=eu().pl.find(p=>p.i===it.pid), xi=elXI(), cr=xi.slice().sort((a,b)=>b.f-a.f).slice(0,3).includes(p);
   conf('Vender '+esc(p.n)+'?',`${dnO(G.clubs[it.c],1)} paga <b>${elR(it.v)}</b> à vista. ${cxVai(it.v)} A folha cai ${elR(p.s)} por mês.${cr?' Ele é um dos três melhores titulares: a venda derruba o humor da torcida e do vestiário.':xi.includes(p)?' Ele é titular hoje.':''} Não dá para desfazer.`,'',bt('vender2','Vender por '+fm(it.v),`class="go" data-i="${d.i}"`)); return 1; },
- vender2(d){ const it=G.inbox[+d.i]; vender(it); return feito('Venda fechada por '+fm(it.v)+'.'); }, mais(d){ avisar(pedirMais(G.inbox[+d.i])); }, recusar(d){ G.inbox.splice(+d.i,1); },
+ vender2(d){ const it=G.inbox[+d.i]; vender(it); return feito('Venda fechada por '+fm(it.v)+'.'); }, recusar(d){ G.inbox.splice(+d.i,1); },
  jog(d){ dJogador(+d.v); return 1; }, neg(d){ ui.of=null; dNeg(+d.v); return 1; },
  elRen(){ const s=$('#el-ren'); s.scrollIntoView({block:'center'}); const b=s.querySelector('button:not(:disabled)'); if (b) b.focus({preventScroll:true}); return 1; },
  elOrd(d){ ui.ord=d.v; desenhar(); $('.el-lista').scrollIntoView(); $('#ord').focus({preventScroll:true}); return 1; },
@@ -11032,7 +11172,7 @@ const A={
  ofForma(d){ const o=ui.of, a=achar(o.id); if (!a) return fechar(); o.fp=d.v; o.sal=d.v==='em'?parteM(a.p,a.c):arr2(Math.max(a.p.s,salJusto(a.p))*1.1); dNeg(o.id); const b=dlg.querySelector(`[data-a="ofForma"][data-v="${d.v}"]`); if (b) b.focus({preventScroll:true}); return 1; },
  ofMais(d){ const r=$('#of-'+d.k); r.value=+r.value+ +d.v; r.dispatchEvent(new Event('input',{bubbles:true})); return 1; }, ofUsa(d){ ui.of[d.k]=+d.v; ofMostra(); $('.el-pe .go').focus({preventScroll:true}); return 1; },
  ren(d){ const t=renovar(+d.i,+d.v); guardar(); dJogador(+d.i,t); return 1; }, chora(d){ const t=renovar(+d.i,2,1); guardar(); dJogador(+d.i,t); return 1; },
- lista(d){ const p=eu().pl.find(p=>p.i===+d.i); p.l=p.l?0:1; guardar(); dJogador(+d.i,p.l?'Ele está à venda. As propostas chegam na mesa com a janela aberta.':'Ele não está mais à venda.'); return 1; },
+ lista(d){ const p=eu().pl.find(p=>p.i===+d.i), k=+d.v; p.l=p.l===k?0:k; guardar(); dJogador(+d.i,p.l===2?'Ele está disponível para empréstimo. As propostas chegam na mesa com a janela aberta.':p.l?'Ele está à venda. As propostas chegam na mesa com a janela aberta.':'Ele não está mais anunciado.'); return 1; },
  resc(d){ const p=eu().pl.find(p=>p.i===+d.i); if (p.emp) { conf('Devolver '+esc(p.n)+'?',`Ele volta agora ${esc(ondeO(p.emp,'ao'))}, e o clube paga <b>${elR(arr2(p.s))}</b>, um mês de salário. ${cxVai(-arr2(p.s))} A folha cai ${elR(p.s)} por mês, e a opção de compra acaba. Não dá para desfazer.`,'',bt('resc2','Devolver agora',`class="go" data-i="${d.i}"`),()=>dJogador(+d.i)); return 1; } conf('Rescindir com '+esc(p.n)+'?',`O clube paga <b>${elR(multa(p))}</b> de multa hoje, e ele sai na hora. ${cxVai(-multa(p))} A folha cai ${elR(p.s)} por mês.${p.qs?'':' O humor do vestiário piora.'} Não dá para desfazer.`,'',bt('resc2','Rescindir',`class="go" data-i="${d.i}"`),()=>dJogador(+d.i)); return 1; },
  resc2(d){ const p=eu().pl.find(p=>p.i===+d.i), n=p.n, e=p.emp; rescindir(+d.i); return feito(e?n+' voltou '+ondeO(e,'ao')+'.':'Contrato de '+n+' rescindido.'); },
  propor(d){ const o=ui.of; const r=proposta(+d.i,o.taxa,o.sal,o.anos,+d.sa||0,o.fp); guardar(); if (r.ok) ui.of=null; if (r.ok) dReforco(+d.i,r); else dNeg(+d.i,r); return 1; },
